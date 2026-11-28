@@ -45,6 +45,15 @@ local Theme = {
     SubText = Color3.fromRGB(163, 150, 145),
     Stroke = Color3.fromRGB(78, 46, 32)
 }
+local FIXED_MODEL_ID = 4666367835
+local FIXED_TITLE = "DYNEX HUB"
+local FIXED_SUBTITLE = "DYNEX AMBER"
+local FIXED_SERIES = "DYNEX Z SERIES"
+local FIXED_TAGLINE = "BEST ROBLOX SCRIPT 2026"
+local FIXED_WATERMARK = "DYNEX Z"
+local FIXED_SIZE = UDim2.new(0, 720, 0, 460)
+local FIXED_KEY = Enum.KeyCode.RightControl
+local FIXED_FOLDER = "DynexAmberConfigs"
 local function ApplyIcon(imageLabel, iconName)
     if not imageLabel or not iconName or iconName == "" then return end
     if string.find(iconName, "rbxassetid://") or string.find(iconName, "rbxthumb://") then
@@ -116,12 +125,12 @@ local function MakeDraggable(handle, target, uiScaleObj)
         end
     end)
 end
-local function LoadSportsCar3D(worldModel, assetId)
+local function LoadSportsCar3D(worldModel)
     for _, child in ipairs(worldModel:GetChildren()) do
         child:Destroy()
     end
     local ok, objs = pcall(function()
-        return game:GetObjects("rbxassetid://" .. tostring(assetId))
+        return game:GetObjects("rbxassetid://" .. tostring(FIXED_MODEL_ID))
     end)
     if not ok or not objs or not objs[1] then
         return nil, 12
@@ -145,17 +154,7 @@ local function LoadSportsCar3D(worldModel, assetId)
 end
 local DynexAmber = {}
 DynexAmber.__index = DynexAmber
-function DynexAmber:CreateWindow(cfg)
-    cfg = cfg or {}
-    local TitleText = tostring(cfg.Title or "DYNEX HUB")
-    local SubTitleText = tostring(cfg.SubTitle or "BLOX FRUITS")
-    local SeriesName = tostring(cfg.SeriesName or "DYNEX Z SERIES")
-    local Tagline = tostring(cfg.Tagline or "SCRIPT ROBLOX TỐT NHẤT 2026")
-    local WatermarkText = tostring(cfg.Watermark or "DYNEX Z")
-    local ModelId = cfg.ModelId or 4666367835
-    local WinSize = cfg.Size or UDim2.new(0, 720, 0, 460)
-    local MinimizeKey = cfg.MinimizeKey or Enum.KeyCode.RightControl
-    local ConfigFolder = tostring(cfg.ConfigFolder or "DynexAmberConfigs")
+function DynexAmber:CreateWindow()
     local parentGui = (gethui and gethui()) or CoreGui
     pcall(function()
         if parentGui:FindFirstChild("DN_DynexAmberUI") then parentGui.DN_DynexAmberUI:Destroy() end
@@ -176,15 +175,14 @@ function DynexAmber:CreateWindow(cfg)
         _minimized = false,
         _flags = {},
         _flagSetters = {},
-        _keybinds = {},
-        _configFolder = ConfigFolder
+        _keybinds = {}
     }
     function Window:SaveConfig(profileName)
         local name = tostring(profileName or "default")
         pcall(function()
             if isfolder and makefolder and writefile then
-                if not isfolder(self._configFolder) then makefolder(self._configFolder) end
-                writefile(self._configFolder .. "/" .. name .. ".json", HttpService:JSONEncode(self._flags))
+                if not isfolder(FIXED_FOLDER) then makefolder(FIXED_FOLDER) end
+                writefile(FIXED_FOLDER .. "/" .. name .. ".json", HttpService:JSONEncode(self._flags))
             end
         end)
     end
@@ -192,7 +190,7 @@ function DynexAmber:CreateWindow(cfg)
         local name = tostring(profileName or "default")
         pcall(function()
             if isfile and readfile then
-                local path = self._configFolder .. "/" .. name .. ".json"
+                local path = FIXED_FOLDER .. "/" .. name .. ".json"
                 if isfile(path) then
                     local data = HttpService:JSONDecode(readfile(path))
                     if type(data) == "table" then
@@ -208,7 +206,7 @@ function DynexAmber:CreateWindow(cfg)
     local MainFrame = Create("Frame", {
         Name = "MainWindow",
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Size = WinSize,
+        Size = FIXED_SIZE,
         Position = UDim2.new(0.5, 0, 0.5, 0),
         BackgroundColor3 = Theme.Bg,
         ClipsDescendants = true,
@@ -248,13 +246,13 @@ function DynexAmber:CreateWindow(cfg)
         ImageColor3 = Theme.Accent,
         Parent = Topbar
     })
-    ApplyIcon(LogoIcon, cfg.Icon or "sparkles")
+    ApplyIcon(LogoIcon, "sparkles")
     Create("TextLabel", {
         Size = UDim2.new(0, 190, 0, 20),
         Position = UDim2.new(0, 56, 0, 13),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBlack,
-        Text = string.upper(TitleText),
+        Text = FIXED_TITLE,
         TextSize = 15,
         TextColor3 = Theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -265,7 +263,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 56, 0, 33),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
-        Text = string.upper(SubTitleText),
+        Text = FIXED_SUBTITLE,
         TextSize = 10,
         TextColor3 = Theme.Accent,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -317,9 +315,9 @@ function DynexAmber:CreateWindow(cfg)
     local AboutView = Create("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false, Parent = ViewsHolder})
     local NavButtons = {}
     local navDefs = {
-        {Id = "Home", Label = "Trang Chủ", X = 2},
-        {Id = "Pages", Label = "Trang", X = 93},
-        {Id = "About", Label = "Giới Thiệu", X = 184}
+        {Id = "Home", Label = "Home", X = 2},
+        {Id = "Pages", Label = "Pages", X = 93},
+        {Id = "About", Label = "About", X = 184}
     }
     local function SwitchView(viewId)
         Window._activeView = viewId
@@ -356,7 +354,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 0, 0, 92),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBlack,
-        Text = string.upper(WatermarkText),
+        Text = FIXED_WATERMARK,
         TextSize = 116,
         TextColor3 = Theme.Accent,
         TextTransparency = 0.84,
@@ -368,7 +366,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 28, 0, 4),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
-        Text = "C H À O  M Ừ N G  Đ Ế N",
+        Text = "W E L C O M E   T O",
         TextSize = 10,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -381,7 +379,7 @@ function DynexAmber:CreateWindow(cfg)
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBlack,
         RichText = true,
-        Text = string.gsub(string.upper(SeriesName), " Z ", string.format(' <font color="#%s">Z</font> ', Theme.Accent:ToHex())),
+        Text = string.gsub(FIXED_SERIES, " Z ", string.format(' <font color="#%s">Z</font> ', Theme.Accent:ToHex())),
         TextSize = 32,
         TextColor3 = Theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -401,7 +399,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 72, 0, 65),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
-        Text = string.upper(Tagline),
+        Text = FIXED_TAGLINE,
         TextSize = 11,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -434,7 +432,7 @@ function DynexAmber:CreateWindow(cfg)
     end
     UpdateCamera3D()
     task.spawn(function()
-        local _, autoDist = LoadSportsCar3D(WorldModel, ModelId)
+        local _, autoDist = LoadSportsCar3D(WorldModel)
         if autoDist then
             camDist = autoDist
             UpdateCamera3D()
@@ -464,7 +462,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 28, 1, -116),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
-        Text = "TAB NHANH",
+        Text = "QUICK TABS",
         TextSize = 10,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -536,7 +534,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 30, 0, 0),
         BackgroundTransparency = 1,
         Font = Enum.Font.Gotham,
-        PlaceholderText = "Tìm kiếm chức năng...",
+        PlaceholderText = "Search features...",
         PlaceholderColor3 = Theme.SubText,
         Text = "",
         TextSize = 11,
@@ -566,7 +564,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 18, 0, 18),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBlack,
-        Text = string.upper(SeriesName) .. " — DYNEX AMBER",
+        Text = FIXED_SERIES .. " — " .. FIXED_SUBTITLE,
         TextSize = 18,
         TextColor3 = Theme.Accent,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -577,7 +575,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 18, 0, 50),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium,
-        Text = string.format("Người chơi: @%s\nPlace ID: %d\nModel 3D ID: %s\nPhím ẩn/hiện menu: %s\nVuốt hoặc kéo chuột trên xe 3D ở Trang Chủ để xoay góc nhìn.", LocalPlayer.Name, game.PlaceId, tostring(ModelId), MinimizeKey.Name),
+        Text = string.format("Player: @%s\nPlace ID: %d\n3D Model ID: %d\nToggle Menu Key: %s\nDrag or swipe on the 3D car on the Home screen to rotate.", LocalPlayer.Name, game.PlaceId, FIXED_MODEL_ID, FIXED_KEY.Name),
         TextSize = 12,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -600,8 +598,8 @@ function DynexAmber:CreateWindow(cfg)
         if not cam then return end
         local vp = cam.ViewportSize
         if vp.X <= 0 or vp.Y <= 0 then return end
-        local scaleX = (vp.X * 0.85) / WinSize.X.Offset
-        local scaleY = (vp.Y * 0.82) / WinSize.Y.Offset
+        local scaleX = (vp.X * 0.85) / FIXED_SIZE.X.Offset
+        local scaleY = (vp.Y * 0.82) / FIXED_SIZE.Y.Offset
         WindowScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.45, 1)
     end
     if workspace.CurrentCamera then
@@ -615,7 +613,7 @@ function DynexAmber:CreateWindow(cfg)
     CloseBtn.MouseButton1Click:Connect(ToggleUI)
     UserInputService.InputBegan:Connect(function(inp, gpe)
         if not gpe then
-            if inp.KeyCode == MinimizeKey then
+            if inp.KeyCode == FIXED_KEY then
                 ToggleUI()
             end
             for _, kb in ipairs(Window._keybinds) do
@@ -651,7 +649,7 @@ function DynexAmber:CreateWindow(cfg)
             Position = UDim2.new(0, 12, 0, 8),
             BackgroundTransparency = 1,
             Font = Enum.Font.GothamBold,
-            Text = tostring(nCfg.Title or "Thông báo"),
+            Text = tostring(nCfg.Title or "Notification"),
             TextSize = 12,
             TextColor3 = Theme.Text,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -686,7 +684,7 @@ function DynexAmber:CreateWindow(cfg)
     function Window:AddTab(tCfg)
         tCfg = tCfg or {}
         local tabTitle = tostring(tCfg.Title or "Tab")
-        local tabDesc = tostring(tCfg.Description or "Mở nhanh chức năng")
+        local tabDesc = tostring(tCfg.Description or "Quick access")
         local tabIcon = tostring(tCfg.Icon or "layers")
         local tabIndex = #self._tabs + 1
         local TabBtn = Create("TextButton", {
@@ -1216,7 +1214,7 @@ function DynexAmber:CreateWindow(cfg)
                 Position = UDim2.new(0.55, 0, 0.5, -13),
                 BackgroundColor3 = Theme.Input,
                 Font = Enum.Font.Gotham,
-                PlaceholderText = tostring(tbCfg.Placeholder or "Nhập nội dung..."),
+                PlaceholderText = tostring(tbCfg.Placeholder or "Type here..."),
                 PlaceholderColor3 = Theme.SubText,
                 Text = tostring(tbCfg.Default or ""),
                 TextSize = 11,
