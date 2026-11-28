@@ -7,6 +7,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
+
 local WindIcons = nil
 task.spawn(function()
     pcall(function()
@@ -16,6 +17,7 @@ task.spawn(function()
         end
     end)
 end)
+
 local FallbackLucide = {
     ["info"] = "rbxassetid://10723415903",
     ["home"] = "rbxassetid://10723407389",
@@ -45,6 +47,7 @@ local FallbackLucide = {
     ["x"] = "rbxassetid://10747384394",
     ["minus"] = "rbxassetid://10723435615"
 }
+
 local function ApplyWindIcon(imageLabel, iconName)
     if not imageLabel or not iconName or iconName == "" then return end
     if string.find(iconName, "rbxassetid://") or string.find(iconName, "rbxthumb://") then
@@ -72,6 +75,7 @@ local function ApplyWindIcon(imageLabel, iconName)
     end
     imageLabel.Image = FallbackLucide[cleanName] or FallbackLucide["sparkles"]
 end
+
 local FontStyles = {
     ["Normal"] = {
         Regular = Font.fromEnum(Enum.Font.Gotham),
@@ -86,7 +90,26 @@ local FontStyles = {
         Mono = Font.fromEnum(Enum.Font.Arcade)
     }
 }
+
 local Themes = {
+    ["Dynex Ember"] = {
+        WindowBg = Color3.fromRGB(10, 8, 8),
+        WindowTrans = 0.04,
+        SidebarBg = Color3.fromRGB(16, 12, 11),
+        SidebarTrans = 0.04,
+        CardBg = Color3.fromRGB(23, 18, 17),
+        CardTrans = 0.04,
+        CardHover = Color3.fromRGB(34, 25, 22),
+        InputBg = Color3.fromRGB(14, 11, 11),
+        InputTrans = 0.05,
+        Accent = Color3.fromRGB(234, 88, 12),
+        AccentSecondary = Color3.fromRGB(249, 115, 22),
+        Text = Color3.fromRGB(245, 242, 240),
+        SubText = Color3.fromRGB(163, 150, 145),
+        Stroke = Color3.fromRGB(68, 44, 34),
+        StrokeTrans = 0.35,
+        UseBlur = false
+    },
     ["Liquid Glass"] = {
         WindowBg = Color3.fromRGB(14, 16, 26),
         WindowTrans = 0.24,
@@ -196,12 +219,14 @@ local Themes = {
         UseBlur = true
     }
 }
+
 local function Tween(obj, time, style, dir, props)
     if not obj then return end
     local t = TweenService:Create(obj, TweenInfo.new(time or 0.24, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out), props)
     t:Play()
     return t
 end
+
 local function Create(className, props, children)
     local inst = Instance.new(className)
     for k, v in pairs(props or {}) do
@@ -213,6 +238,7 @@ local function Create(className, props, children)
     if props and props.Parent then inst.Parent = props.Parent end
     return inst
 end
+
 local function RippleEffect(btn, accentColor)
     btn.ClipsDescendants = true
     btn.InputBegan:Connect(function(inp)
@@ -241,6 +267,7 @@ local function RippleEffect(btn, accentColor)
         end
     end)
 end
+
 local function MakeDraggable(handle, target, uiScaleObj)
     local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
     handle.InputBegan:Connect(function(input)
@@ -276,27 +303,72 @@ local function MakeDraggable(handle, target, uiScaleObj)
         end
     end)
 end
+
+-- Hàm nạp Model 3D nhân vật Roblox của người dùng
+local function LoadUserAvatar3D(worldModel)
+    for _, child in ipairs(worldModel:GetChildren()) do
+        if child:IsA("Model") then child:Destroy() end
+    end
+
+    local avatar = nil
+    -- Cách 1: Tải trực tiếp từ UserId (đẹp, sạch, không dính script thừa)
+    pcall(function()
+        avatar = Players:CreateHumanoidModelFromUserId(LocalPlayer.UserId)
+    end)
+
+    -- Cách 2: Dự phòng clone Character hiện tại
+    if not avatar and LocalPlayer.Character then
+        pcall(function()
+            local prevArchivable = LocalPlayer.Character.Archivable
+            LocalPlayer.Character.Archivable = true
+            avatar = LocalPlayer.Character:Clone()
+            LocalPlayer.Character.Archivable = prevArchivable
+        end)
+    end
+
+    if avatar then
+        for _, desc in ipairs(avatar:GetDescendants()) do
+            if desc:IsA("Script") or desc:IsA("LocalScript") or desc:IsA("Sound") then
+                desc:Destroy()
+            elseif desc:IsA("BasePart") then
+                desc.Anchored = true
+                desc.CanCollide = false
+            end
+        end
+        local hum = avatar:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+        end
+        avatar.Parent = worldModel
+        avatar:PivotTo(CFrame.new(0, 0, 0))
+    end
+    return avatar
+end
+
 local GlassLib = {}
 GlassLib.__index = GlassLib
-GlassLib.Themes = {"Liquid Glass", "Dark", "White", "Rose", "Purple", "Cyan"}
+GlassLib.Themes = {"Dynex Ember", "Liquid Glass", "Dark", "White", "Rose", "Purple", "Cyan"}
 GlassLib.Fonts = {"Minecraft", "Normal"}
+
 function GlassLib:CreateWindow(cfg)
     cfg = cfg or {}
     local TitleText = tostring(cfg.Title or "Dynex Hub")
-    local SubTitleText = tostring(cfg.SubTitle or "Liquid Glass Pro v4.2")
-    local WinSize = cfg.Size or UDim2.new(0, 680, 0, 440)
+    local SubTitleText = tostring(cfg.SubTitle or "3D Avatar Edition")
+    local WinSize = cfg.Size or UDim2.new(0, 700, 0, 450)
     local MinimizeKey = cfg.MinimizeKey or Enum.KeyCode.RightControl
-    local CurrentThemeName = cfg.Theme and Themes[cfg.Theme] and cfg.Theme or "Rose"
-    local CurrentToggleStyle = (cfg.ToggleStyle == "Checkbox") and "Checkbox" or "Switch"
+    local CurrentThemeName = cfg.Theme and Themes[cfg.Theme] and cfg.Theme or "Dynex Ember"
+    local CurrentToggleStyle = (cfg.ToggleStyle == "Switch") and "Switch" or "Checkbox"
     local CurrentFontMode = (cfg.Font == "Normal" or cfg.FontStyle == "Normal") and "Normal" or "Minecraft"
     local AutoScaleEnabled = (cfg.AutoResize ~= false)
     local ConfigFolder = tostring(cfg.ConfigFolder or "DN_AetherConfigs")
     local Theme = Themes[CurrentThemeName]
+
     local parentGui = (gethui and gethui()) or CoreGui
     pcall(function()
         if parentGui:FindFirstChild("DN_LiquidGlassUI") then parentGui.DN_LiquidGlassUI:Destroy() end
         if Lighting:FindFirstChild("DN_LiquidBlur") then Lighting.DN_LiquidBlur:Destroy() end
     end)
+
     local ScreenGui = Create("ScreenGui", {
         Name = "DN_LiquidGlassUI",
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -306,11 +378,13 @@ function GlassLib:CreateWindow(cfg)
     if not pcall(function() ScreenGui.Parent = parentGui end) then
         ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
     end
+
     local BlurObj = Create("BlurEffect", {
         Name = "DN_LiquidBlur",
         Size = Theme.UseBlur and 12 or 0,
         Parent = Lighting
     })
+
     local Window = {
         _themeName = CurrentThemeName,
         _theme = Theme,
@@ -331,6 +405,7 @@ function GlassLib:CreateWindow(cfg)
         _allSearchItems = {},
         _configFolder = ConfigFolder
     }
+
     local function BindFont(obj, weight)
         if not obj then return obj end
         local w = weight or "Regular"
@@ -339,6 +414,7 @@ function GlassLib:CreateWindow(cfg)
         pcall(function() obj.FontFace = pack[w] or pack.Regular end)
         return obj
     end
+
     function Window:SetFontStyle(mode)
         self._fontMode = (mode == "Normal") and "Normal" or "Minecraft"
         local pack = FontStyles[self._fontMode]
@@ -352,10 +428,12 @@ function GlassLib:CreateWindow(cfg)
         end
     end
     Window.SetFont = Window.SetFontStyle
+
     function Window:OnThemeChange(fn)
         table.insert(self._themeListeners, fn)
         task.spawn(fn, self._theme, self._themeName)
     end
+
     function Window:SetTheme(themeName)
         if not Themes[themeName] then return end
         self._themeName = themeName
@@ -367,12 +445,14 @@ function GlassLib:CreateWindow(cfg)
             task.spawn(fn, self._theme, themeName)
         end
     end
+
     function Window:SetToggleStyle(style)
         self._toggleStyle = (style == "Checkbox") and "Checkbox" or "Switch"
         for _, fn in ipairs(self._toggleStyleListeners) do
             task.spawn(fn, self._toggleStyle)
         end
     end
+
     function Window:SaveConfig(profileName)
         local name = tostring(profileName or "default")
         pcall(function()
@@ -382,6 +462,7 @@ function GlassLib:CreateWindow(cfg)
             end
         end)
     end
+
     function Window:LoadConfig(profileName)
         local name = tostring(profileName or "default")
         pcall(function()
@@ -401,6 +482,8 @@ function GlassLib:CreateWindow(cfg)
             end
         end)
     end
+
+    -- Dynamic Island
     local DynamicIsland = Create("TextButton", {
         Name = "DynamicIsland",
         AnchorPoint = Vector2.new(0.5, 0),
@@ -422,6 +505,7 @@ function GlassLib:CreateWindow(cfg)
         Parent = DynamicIsland
     })
     MakeDraggable(DynamicIsland, DynamicIsland, IslandScale)
+
     local IslandDot = BindFont(Create("TextLabel", {
         Size = UDim2.new(0, 62, 1, 0),
         Position = UDim2.new(0, 12, 0, 0),
@@ -453,14 +537,13 @@ function GlassLib:CreateWindow(cfg)
         TextXAlignment = Enum.TextXAlignment.Right,
         Parent = DynamicIsland
     }), "Mono")
-    Window._islandTitle = IslandTitle
-    Window._islandMark = IslandDot
-    Window._islandMono = IslandTelemetry
+
     function Window:SetTask(info)
         if type(info) == "table" and info.Current then
             IslandTitle.Text = tostring(info.Current)
         end
     end
+
     local startClock = os.clock()
     task.spawn(function()
         while ScreenGui.Parent do
@@ -471,6 +554,8 @@ function GlassLib:CreateWindow(cfg)
             task.wait(0.6)
         end
     end)
+
+    -- Main Window
     local MainFrame = Create("Frame", {
         Name = "MainWindow",
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -483,61 +568,65 @@ function GlassLib:CreateWindow(cfg)
     }, {
         Create("UICorner", {CornerRadius = UDim.new(0, 14)})
     })
-    local WindowScale = Create("UIScale", {
-        Scale = 1,
-        Parent = MainFrame
-    })
+    local WindowScale = Create("UIScale", {Scale = 1, Parent = MainFrame})
     local MainStroke = Create("UIStroke", {
         Color = Theme.Stroke,
         Thickness = 1.3,
         Transparency = Theme.StrokeTrans,
         Parent = MainFrame
-    }, {
-        Create("UIGradient", {
-            Rotation = 35,
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.05),
-                NumberSequenceKeypoint.new(0.5, 0.65),
-                NumberSequenceKeypoint.new(1, 0.1)
-            })
-        })
     })
-    Create("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BackgroundTransparency = 0.94,
-        ZIndex = 0,
-        Parent = MainFrame
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 14)}),
-        Create("UIGradient", {
-            Rotation = 45,
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-                ColorSequenceKeypoint.new(0.45, Color3.fromRGB(180, 220, 255)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
-            }),
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.86),
-                NumberSequenceKeypoint.new(0.5, 0.96),
-                NumberSequenceKeypoint.new(1, 1)
-            })
-        })
-    })
+
+    -- Topbar
     local Topbar = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 48),
         BackgroundTransparency = 1,
         Parent = MainFrame
     })
     MakeDraggable(Topbar, MainFrame, WindowScale)
-    local TopLogo = Create("ImageLabel", {
-        Size = UDim2.new(0, 20, 0, 20),
-        Position = UDim2.new(0, 16, 0.5, -10),
+
+    local TopLogo = Create("ViewportFrame", {
+        Size = UDim2.new(0, 28, 0, 28),
+        Position = UDim2.new(0, 12, 0.5, -14),
         BackgroundTransparency = 1,
-        ImageColor3 = Theme.Accent,
+        Ambient = Color3.fromRGB(255, 160, 110),
+        LightColor = Color3.fromRGB(255, 220, 190),
+        LightDirection = Vector3.new(-1, -1, -1),
         Parent = Topbar
     })
-    ApplyWindIcon(TopLogo, cfg.Icon or "sparkles")
+    local TopCorePart = nil
+    pcall(function()
+        local vpCam = Instance.new("Camera")
+        vpCam.CFrame = CFrame.new(Vector3.new(0, 0.4, 3.6), Vector3.zero)
+        vpCam.Parent = TopLogo
+        TopLogo.CurrentCamera = vpCam
+
+        local model3d = Instance.new("Model")
+        local core = Instance.new("Part")
+        core.Size = Vector3.new(1.35, 1.35, 1.35)
+        core.Material = Enum.Material.Neon
+        core.Color = Theme.Accent
+        core.Anchored = true
+        core.Parent = model3d
+        TopCorePart = core
+
+        local shell = Instance.new("Part")
+        shell.Size = Vector3.new(1.7, 1.7, 1.7)
+        shell.Material = Enum.Material.SmoothPlastic
+        shell.Color = Color3.fromRGB(24, 18, 17)
+        shell.Transparency = 0.45
+        shell.Anchored = true
+        shell.Parent = model3d
+
+        model3d.Parent = TopLogo
+        local angle = 0
+        RunService.RenderStepped:Connect(function(dt)
+            if not TopLogo or not TopLogo.Parent then return end
+            angle = angle + dt * 1.1
+            core.CFrame = CFrame.Angles(math.rad(25), angle, math.rad(15))
+            shell.CFrame = CFrame.Angles(-angle * 0.6, -angle * 0.8, math.rad(30))
+        end)
+    end)
+
     local TitleLbl = BindFont(Create("TextLabel", {
         Size = UDim2.new(0, 175, 0, 18),
         Position = UDim2.new(0, 44, 0, 8),
@@ -560,6 +649,7 @@ function GlassLib:CreateWindow(cfg)
         TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = Topbar
     }), "Regular")
+
     local SearchBar = Create("Frame", {
         Size = UDim2.new(0, 185, 0, 30),
         Position = UDim2.new(1, -430, 0.5, -15),
@@ -569,12 +659,7 @@ function GlassLib:CreateWindow(cfg)
     }, {
         Create("UICorner", {CornerRadius = UDim.new(0, 8)})
     })
-    local SearchStroke = Create("UIStroke", {
-        Color = Theme.Stroke,
-        Thickness = 1,
-        Transparency = Theme.StrokeTrans,
-        Parent = SearchBar
-    })
+    local SearchStroke = Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = Theme.StrokeTrans, Parent = SearchBar})
     local SearchIcon = Create("ImageLabel", {
         Size = UDim2.new(0, 14, 0, 14),
         Position = UDim2.new(0, 9, 0.5, -7),
@@ -596,6 +681,7 @@ function GlassLib:CreateWindow(cfg)
         ClearTextOnFocus = false,
         Parent = SearchBar
     }), "Regular")
+
     local FontQuickBtn = BindFont(Create("TextButton", {
         Size = UDim2.new(0, 74, 0, 30),
         Position = UDim2.new(1, -238, 0.5, -15),
@@ -606,27 +692,16 @@ function GlassLib:CreateWindow(cfg)
         TextColor3 = Theme.Accent,
         AutoButtonColor = false,
         Parent = Topbar
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-    }), "Medium")
-    local FontQuickStroke = Create("UIStroke", {
-        Color = Theme.Stroke,
-        Thickness = 1,
-        Transparency = Theme.StrokeTrans,
-        Parent = FontQuickBtn
-    })
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})}), "Medium")
+    local FontQuickStroke = Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = Theme.StrokeTrans, Parent = FontQuickBtn})
     FontQuickBtn.MouseButton1Click:Connect(function()
         local nextFont = (Window._fontMode == "Minecraft") and "Normal" or "Minecraft"
         Window:SetFontStyle(nextFont)
-        Window:Notify({
-            Title = "Font Changed",
-            Content = "Đã đổi font thành: " .. nextFont,
-            Duration = 2
-        })
     end)
     table.insert(Window._fontListeners, function(fMode)
         FontQuickBtn.Text = (fMode == "Minecraft") and "Aa Pixel" or "Aa Normal"
     end)
+
     local StyleQuickBtn = BindFont(Create("TextButton", {
         Size = UDim2.new(0, 84, 0, 30),
         Position = UDim2.new(1, -158, 0.5, -15),
@@ -637,22 +712,15 @@ function GlassLib:CreateWindow(cfg)
         TextColor3 = Theme.Text,
         AutoButtonColor = false,
         Parent = Topbar
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-    }), "Medium")
-    local StyleQuickStroke = Create("UIStroke", {
-        Color = Theme.Stroke,
-        Thickness = 1,
-        Transparency = Theme.StrokeTrans,
-        Parent = StyleQuickBtn
-    })
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})}), "Medium")
+    local StyleQuickStroke = Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = Theme.StrokeTrans, Parent = StyleQuickBtn})
     StyleQuickBtn.MouseButton1Click:Connect(function()
-        local nextStyle = (Window._toggleStyle == "Switch") and "Checkbox" or "Switch"
-        Window:SetToggleStyle(nextStyle)
+        Window:SetToggleStyle((Window._toggleStyle == "Switch") and "Checkbox" or "Switch")
     end)
     table.insert(Window._toggleStyleListeners, function(st)
         StyleQuickBtn.Text = (st == "Switch") and "● Switch" or "☑ Checkbox"
     end)
+
     local ThemeQuickBtn = Create("TextButton", {
         Size = UDim2.new(0, 30, 0, 30),
         Position = UDim2.new(1, -68, 0.5, -15),
@@ -661,15 +729,8 @@ function GlassLib:CreateWindow(cfg)
         Text = "",
         AutoButtonColor = false,
         Parent = Topbar
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-    })
-    local ThemeQuickStroke = Create("UIStroke", {
-        Color = Theme.Stroke,
-        Thickness = 1,
-        Transparency = Theme.StrokeTrans,
-        Parent = ThemeQuickBtn
-    })
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
+    local ThemeQuickStroke = Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = Theme.StrokeTrans, Parent = ThemeQuickBtn})
     local ThemeQuickIcon = Create("ImageLabel", {
         Size = UDim2.new(0, 15, 0, 15),
         Position = UDim2.new(0.5, -7.5, 0.5, -7.5),
@@ -682,12 +743,8 @@ function GlassLib:CreateWindow(cfg)
         local idx = table.find(GlassLib.Themes, Window._themeName) or 1
         local nextTheme = GlassLib.Themes[(idx % #GlassLib.Themes) + 1]
         Window:SetTheme(nextTheme)
-        Window:Notify({
-            Title = "Theme Switched",
-            Content = "Active Theme: " .. nextTheme,
-            Duration = 2.5
-        })
     end)
+
     local MinBtn = Create("TextButton", {
         Size = UDim2.new(0, 30, 0, 30),
         Position = UDim2.new(1, -34, 0.5, -15),
@@ -696,45 +753,17 @@ function GlassLib:CreateWindow(cfg)
         Text = "",
         AutoButtonColor = false,
         Parent = Topbar
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-    })
-    local MinBtnStroke = Create("UIStroke", {
-        Color = Theme.Stroke,
-        Thickness = 1,
-        Transparency = Theme.StrokeTrans,
-        Parent = MinBtn
-    })
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
+    local MinBtnStroke = Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = Theme.StrokeTrans, Parent = MinBtn})
     local XBar1 = Create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.new(0, 13, 0, 2),
-        Rotation = 45,
-        BackgroundColor3 = Theme.Text,
-        BorderSizePixel = 0,
-        Parent = MinBtn
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-    })
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.new(0, 13, 0, 2), Rotation = 45, BackgroundColor3 = Theme.Text, BorderSizePixel = 0, Parent = MinBtn
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
     local XBar2 = Create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.new(0, 13, 0, 2),
-        Rotation = -45,
-        BackgroundColor3 = Theme.Text,
-        BorderSizePixel = 0,
-        Parent = MinBtn
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-    })
-    MinBtn.MouseEnter:Connect(function()
-        Tween(XBar1, 0.15, nil, nil, {BackgroundColor3 = Theme.Accent, Rotation = 135})
-        Tween(XBar2, 0.15, nil, nil, {BackgroundColor3 = Theme.Accent, Rotation = 45})
-    end)
-    MinBtn.MouseLeave:Connect(function()
-        Tween(XBar1, 0.15, nil, nil, {BackgroundColor3 = Window._theme.Text, Rotation = 45})
-        Tween(XBar2, 0.15, nil, nil, {BackgroundColor3 = Window._theme.Text, Rotation = -45})
-    end)
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.new(0, 13, 0, 2), Rotation = -45, BackgroundColor3 = Theme.Text, BorderSizePixel = 0, Parent = MinBtn
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+
     local function ToggleMinimize()
         Window._minimized = not Window._minimized
         if Window._minimized then
@@ -759,6 +788,7 @@ function GlassLib:CreateWindow(cfg)
     end
     MinBtn.MouseButton1Click:Connect(ToggleMinimize)
     DynamicIsland.MouseButton1Click:Connect(ToggleMinimize)
+
     UserInputService.InputBegan:Connect(function(inp, gpe)
         if not gpe then
             if inp.KeyCode == MinimizeKey then
@@ -774,9 +804,21 @@ function GlassLib:CreateWindow(cfg)
             end
         end
     end)
+
+    -- ==========================================
+    -- BỐ CỤC MỚI: KHUNG CHÍNH BÊN TRÁI + CỘT TAB BÊN PHẢI
+    -- ==========================================
+    local PageHolder = Create("Frame", {
+        Size = UDim2.new(1, -182, 1, -60),
+        Position = UDim2.new(0, 10, 0, 50),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Parent = MainFrame
+    })
+
     local Sidebar = Create("Frame", {
         Size = UDim2.new(0, 155, 1, -60),
-        Position = UDim2.new(0, 10, 0, 50),
+        Position = UDim2.new(1, -165, 0, 50),
         BackgroundColor3 = Theme.SidebarBg,
         BackgroundTransparency = Theme.SidebarTrans,
         Parent = MainFrame
@@ -791,7 +833,7 @@ function GlassLib:CreateWindow(cfg)
     })
     local ActiveIndicator = Create("Frame", {
         Size = UDim2.new(0, 4, 0, 20),
-        Position = UDim2.new(0, 5, 0, 15),
+        Position = UDim2.new(1, -8, 0, 15),
         BackgroundColor3 = Theme.Accent,
         ZIndex = 4,
         Parent = Sidebar
@@ -817,13 +859,177 @@ function GlassLib:CreateWindow(cfg)
             PaddingBottom = UDim.new(0, 7)
         })
     })
-    local PageHolder = Create("Frame", {
-        Size = UDim2.new(1, -180, 1, -60),
-        Position = UDim2.new(0, 172, 0, 50),
-        BackgroundTransparency = 1,
+
+    -- ==========================================
+    -- TAB MẶC ĐỊNH: MODEL 3D NHÂN VẬT ROBLOX CỦA NGƯỜI DÙNG
+    -- ==========================================
+    local AvatarPage = Create("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Theme.CardBg,
+        BackgroundTransparency = Theme.CardTrans,
         ClipsDescendants = true,
-        Parent = MainFrame
+        Visible = true,
+        Parent = PageHolder
+    }, {
+        Create("UICorner", {CornerRadius = UDim.new(0, 11)})
     })
+    local AvatarStroke = Create("UIStroke", {
+        Color = Theme.Stroke,
+        Thickness = 1.2,
+        Transparency = Theme.StrokeTrans,
+        Parent = AvatarPage
+    })
+
+    local AvatarWatermark = BindFont(Create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 90),
+        Position = UDim2.new(0, 0, 0.5, -45),
+        BackgroundTransparency = 1,
+        Text = string.upper(LocalPlayer.Name),
+        TextSize = 48,
+        TextColor3 = Theme.Accent,
+        TextTransparency = 0.86,
+        ZIndex = 1,
+        Parent = AvatarPage
+    }), "Bold")
+
+    local AvatarViewport = Create("ViewportFrame", {
+        Size = UDim2.new(1, 0, 1, -56),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        Ambient = Color3.fromRGB(185, 185, 195),
+        LightColor = Color3.fromRGB(255, 240, 230),
+        LightDirection = Vector3.new(-1, -1, -1),
+        ZIndex = 2,
+        Parent = AvatarPage
+    })
+    local AvatarWorld = Create("WorldModel", {Parent = AvatarViewport})
+    local AvatarCam = Create("Camera", {FieldOfView = 38, Parent = AvatarViewport})
+    AvatarViewport.CurrentCamera = AvatarCam
+
+    -- Nạp nhân vật 3D của người dùng
+    task.spawn(function()
+        LoadUserAvatar3D(AvatarWorld)
+    end)
+
+    -- Xoay tự động + Kéo chuột xoay Avatar 3D
+    local avatarAngle = math.rad(25)
+    local draggingAvatar = false
+    local lastAvX = 0
+    AvatarViewport.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            draggingAvatar = true
+            lastAvX = inp.Position.X
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            draggingAvatar = false
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(inp)
+        if draggingAvatar and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+            local dx = inp.Position.X - lastAvX
+            lastAvX = inp.Position.X
+            avatarAngle -= dx * 0.015
+        end
+    end)
+    RunService.RenderStepped:Connect(function(dt)
+        if not ScreenGui.Parent then return end
+        if AvatarPage.Visible and not Window._minimized then
+            if not draggingAvatar then
+                avatarAngle += dt * 0.55
+            end
+            local dist = 7.2
+            local center = Vector3.new(0, 0.2, 0)
+            local camPos = Vector3.new(math.sin(avatarAngle) * dist, 1.0, math.cos(avatarAngle) * dist)
+            AvatarCam.CFrame = CFrame.lookAt(camPos, center)
+        end
+    end)
+
+    local AvatarFooter = BindFont(Create("TextLabel", {
+        Size = UDim2.new(1, -24, 0, 44),
+        Position = UDim2.new(0, 12, 1, -48),
+        BackgroundTransparency = 1,
+        Text = string.format("@%s  •  Kéo chuột để xoay 3D\nChọn Tab bên phải để mở chức năng", LocalPlayer.Name),
+        TextSize = 11,
+        TextColor3 = Theme.SubText,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        ZIndex = 3,
+        Parent = AvatarPage
+    }), "Medium")
+
+    -- Nút "3D Avatar" ở đầu cột Tab bên phải
+    local HomeTabBtn = Create("TextButton", {
+        Size = UDim2.new(1, -14, 0, 34),
+        BackgroundColor3 = Theme.CardBg,
+        BackgroundTransparency = Theme.CardTrans,
+        Text = "",
+        AutoButtonColor = false,
+        LayoutOrder = 0,
+        Parent = TabScroll
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
+    local HomeIcon = Create("ImageLabel", {
+        Size = UDim2.new(0, 16, 0, 16),
+        Position = UDim2.new(0, 11, 0.5, -8),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Accent,
+        Parent = HomeTabBtn
+    })
+    ApplyWindIcon(HomeIcon, "user")
+    local HomeLbl = BindFont(Create("TextLabel", {
+        Size = UDim2.new(1, -36, 1, 0),
+        Position = UDim2.new(0, 33, 0, 0),
+        BackgroundTransparency = 1,
+        Text = "3D Avatar",
+        TextSize = 12,
+        TextColor3 = Theme.Text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = HomeTabBtn
+    }), "Bold")
+
+    local HomeTabObj = {
+        _btn = HomeTabBtn,
+        _icon = HomeIcon,
+        _lbl = HomeLbl,
+        _page = AvatarPage,
+        _index = 1,
+        _isHome = true
+    }
+    table.insert(Window._tabs, HomeTabObj)
+    Window._activeTab = HomeTabObj
+
+    local function SelectTabObject(tabObj)
+        if Window._activeTab == tabObj then return end
+        local th = Window._theme
+        for _, other in ipairs(Window._tabs) do
+            other._page.Visible = false
+            Tween(other._btn, 0.22, nil, nil, {BackgroundTransparency = 1})
+            Tween(other._icon, 0.22, nil, nil, {ImageColor3 = th.SubText})
+            Tween(other._lbl, 0.22, nil, nil, {TextColor3 = th.SubText})
+            BindFont(other._lbl, "Medium")
+        end
+        Window._activeTab = tabObj
+        BindFont(tabObj._lbl, "Bold")
+        Tween(tabObj._btn, 0.25, nil, nil, {BackgroundColor3 = th.CardBg, BackgroundTransparency = th.CardTrans})
+        Tween(tabObj._icon, 0.25, nil, nil, {ImageColor3 = th.Accent})
+        Tween(tabObj._lbl, 0.25, nil, nil, {TextColor3 = th.Text})
+
+        local targetY = 7 + (tabObj._index - 1) * 38 + 7
+        Tween(ActiveIndicator, 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+            Position = UDim2.new(1, -8, 0, targetY)
+        })
+        tabObj._page.Position = UDim2.new(0, 0, 0, 14)
+        tabObj._page.Visible = true
+        Tween(tabObj._page, 0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
+            Position = UDim2.new(0, 0, 0, 0)
+        })
+    end
+
+    HomeTabBtn.MouseButton1Click:Connect(function()
+        SelectTabObject(HomeTabObj)
+    end)
+
+    -- Responsive Scale
     local NotifyScale = nil
     local function UpdateResponsiveScale()
         if not AutoScaleEnabled then
@@ -837,14 +1043,16 @@ function GlassLib:CreateWindow(cfg)
         local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
         if isMobile or vp.X < 920 then
             Sidebar.Size = UDim2.new(0, 132, 1, -56)
-            PageHolder.Position = UDim2.new(0, 148, 0, 48)
-            PageHolder.Size = UDim2.new(1, -156, 1, -56)
+            Sidebar.Position = UDim2.new(1, -142, 0, 48)
+            PageHolder.Position = UDim2.new(0, 10, 0, 48)
+            PageHolder.Size = UDim2.new(1, -158, 1, -56)
             SearchBar.Size = UDim2.new(0, 138, 0, 28)
             SearchBar.Position = UDim2.new(1, -376, 0.5, -14)
         else
             Sidebar.Size = UDim2.new(0, 155, 1, -60)
-            PageHolder.Position = UDim2.new(0, 172, 0, 50)
-            PageHolder.Size = UDim2.new(1, -180, 1, -60)
+            Sidebar.Position = UDim2.new(1, -165, 0, 50)
+            PageHolder.Position = UDim2.new(0, 10, 0, 50)
+            PageHolder.Size = UDim2.new(1, -182, 1, -60)
             SearchBar.Size = UDim2.new(0, 185, 0, 30)
             SearchBar.Position = UDim2.new(1, -430, 0.5, -15)
         end
@@ -855,56 +1063,9 @@ function GlassLib:CreateWindow(cfg)
         local targetScale = math.clamp(math.min(scaleX, scaleY), 0.42, 0.95)
         WindowScale.Scale = targetScale
         IslandScale.Scale = math.clamp(targetScale * 1.05, 0.65, 1.0)
-        if NotifyScale then
-            NotifyScale.Scale = math.clamp(targetScale, 0.65, 0.95)
-        end
-        local halfW = (Window._baseWidth * targetScale) * 0.5
-        local halfH = (Window._baseHeight * targetScale) * 0.5
-        local curX = (MainFrame.Position.X.Scale * vp.X) + MainFrame.Position.X.Offset
-        local curY = (MainFrame.Position.Y.Scale * vp.Y) + MainFrame.Position.Y.Offset
-        local clampedX = math.clamp(curX, math.min(halfW + 8, vp.X * 0.5), math.max(vp.X - halfW - 8, vp.X * 0.5))
-        local clampedY = math.clamp(curY, math.min(halfH + 8, vp.Y * 0.5), math.max(vp.Y - halfH - 8, vp.Y * 0.5))
-        MainFrame.Position = UDim2.new(0, clampedX, 0, clampedY)
+        if NotifyScale then NotifyScale.Scale = math.clamp(targetScale, 0.65, 0.95) end
     end
-    local ResizeGrip = BindFont(Create("TextButton", {
-        AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -4, 1, -4),
-        Size = UDim2.new(0, 18, 0, 18),
-        BackgroundTransparency = 1,
-        Text = "◢",
-        TextSize = 11,
-        TextColor3 = Theme.SubText,
-        TextTransparency = 0.35,
-        AutoButtonColor = false,
-        ZIndex = 10,
-        Parent = MainFrame
-    }), "Bold")
-    local resizing, resizeInput, resizeStart, startW, startH = false, nil, nil, 0, 0
-    ResizeGrip.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            resizing = true
-            resizeStart = inp.Position
-            startW = Window._baseWidth
-            startH = Window._baseHeight
-            inp.Changed:Connect(function()
-                if inp.UserInputState == Enum.UserInputState.End then resizing = false end
-            end)
-        end
-    end)
-    ResizeGrip.InputChanged:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
-            resizeInput = inp
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if inp == resizeInput and resizing then
-            local scale = math.max(0.45, WindowScale.Scale)
-            local delta = (inp.Position - resizeStart) / scale
-            Window._baseWidth = math.clamp(startW + delta.X, 540, 920)
-            Window._baseHeight = math.clamp(startH + delta.Y, 340, 620)
-            MainFrame.Size = UDim2.new(0, Window._baseWidth, 0, Window._baseHeight)
-        end
-    end)
+
     local vpConn = nil
     local function BindCameraViewport()
         if vpConn then vpConn:Disconnect() end
@@ -916,10 +1077,12 @@ function GlassLib:CreateWindow(cfg)
     end
     workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(BindCameraViewport)
     BindCameraViewport()
+
+    -- Search Filter
     local function ApplySearchFilter()
         local query = string.lower(SearchInput.Text or "")
         local tab = Window._activeTab
-        if not tab then return end
+        if not tab or tab._isHome then return end
         for _, child in ipairs(tab._page:GetChildren()) do
             if child:IsA("GuiObject") and child:GetAttribute("SearchKey") then
                 if query == "" then
@@ -932,6 +1095,7 @@ function GlassLib:CreateWindow(cfg)
         end
     end
     SearchInput:GetPropertyChangedSignal("Text"):Connect(ApplySearchFilter)
+
     Window:OnThemeChange(function(th)
         Tween(DynamicIsland, 0.25, nil, nil, {BackgroundColor3 = th.WindowBg})
         Tween(IslandStroke, 0.25, nil, nil, {Color = th.Accent})
@@ -940,7 +1104,7 @@ function GlassLib:CreateWindow(cfg)
         Tween(IslandTelemetry, 0.25, nil, nil, {TextColor3 = th.SubText})
         Tween(MainFrame, 0.25, nil, nil, {BackgroundColor3 = th.WindowBg, BackgroundTransparency = th.WindowTrans})
         Tween(MainStroke, 0.25, nil, nil, {Color = th.Stroke, Transparency = th.StrokeTrans})
-        Tween(TopLogo, 0.25, nil, nil, {ImageColor3 = th.Accent})
+        if TopCorePart then TopCorePart.Color = th.Accent end
         Tween(TitleLbl, 0.25, nil, nil, {TextColor3 = th.Text})
         Tween(SubTitleLbl, 0.25, nil, nil, {TextColor3 = th.SubText})
         Tween(SearchBar, 0.25, nil, nil, {BackgroundColor3 = th.InputBg, BackgroundTransparency = th.InputTrans})
@@ -962,8 +1126,21 @@ function GlassLib:CreateWindow(cfg)
         Tween(Sidebar, 0.25, nil, nil, {BackgroundColor3 = th.SidebarBg, BackgroundTransparency = th.SidebarTrans})
         Tween(SidebarStroke, 0.25, nil, nil, {Color = th.Stroke, Transparency = th.StrokeTrans})
         Tween(ActiveIndicator, 0.25, nil, nil, {BackgroundColor3 = th.Accent})
-        ResizeGrip.TextColor3 = th.SubText
+        Tween(AvatarPage, 0.25, nil, nil, {BackgroundColor3 = th.CardBg, BackgroundTransparency = th.CardTrans})
+        Tween(AvatarStroke, 0.25, nil, nil, {Color = th.Stroke, Transparency = th.StrokeTrans})
+        AvatarWatermark.TextColor3 = th.Accent
+        AvatarFooter.TextColor3 = th.SubText
+        if Window._activeTab == HomeTabObj then
+            Tween(HomeTabBtn, 0.2, nil, nil, {BackgroundColor3 = th.CardBg, BackgroundTransparency = th.CardTrans})
+            Tween(HomeIcon, 0.2, nil, nil, {ImageColor3 = th.Accent})
+            Tween(HomeLbl, 0.2, nil, nil, {TextColor3 = th.Text})
+        else
+            Tween(HomeIcon, 0.2, nil, nil, {ImageColor3 = th.SubText})
+            Tween(HomeLbl, 0.2, nil, nil, {TextColor3 = th.SubText})
+        end
     end)
+
+    -- Notify
     local NotifyContainer = Create("Frame", {
         AnchorPoint = Vector2.new(1, 1),
         Size = UDim2.new(0, 275, 1, -24),
@@ -977,10 +1154,8 @@ function GlassLib:CreateWindow(cfg)
             HorizontalAlignment = Enum.HorizontalAlignment.Right
         })
     })
-    NotifyScale = Create("UIScale", {
-        Scale = math.clamp(WindowScale.Scale, 0.68, 0.95),
-        Parent = NotifyContainer
-    })
+    NotifyScale = Create("UIScale", {Scale = math.clamp(WindowScale.Scale, 0.68, 0.95), Parent = NotifyContainer})
+
     function Window:Notify(nCfg)
         nCfg = nCfg or {}
         local nTitle = tostring(nCfg.Title or "Notification")
@@ -998,57 +1173,42 @@ function GlassLib:CreateWindow(cfg)
             Create("UIStroke", {Color = th.Accent, Thickness = 1.2, Transparency = 0.25})
         })
         local IconImg = Create("ImageLabel", {
-            Size = UDim2.new(0, 16, 0, 16),
-            Position = UDim2.new(0, 12, 0, 11),
-            BackgroundTransparency = 1,
-            ImageColor3 = th.Accent,
-            Parent = Card
+            Size = UDim2.new(0, 16, 0, 16), Position = UDim2.new(0, 12, 0, 11),
+            BackgroundTransparency = 1, ImageColor3 = th.Accent, Parent = Card
         })
         ApplyWindIcon(IconImg, nCfg.Icon or "bell")
         BindFont(Create("TextLabel", {
-            Size = UDim2.new(1, -42, 0, 17),
-            Position = UDim2.new(0, 34, 0, 8),
-            BackgroundTransparency = 1,
-            Text = nTitle,
-            TextSize = 12,
-            TextColor3 = th.Text,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Parent = Card
+            Size = UDim2.new(1, -42, 0, 17), Position = UDim2.new(0, 34, 0, 8),
+            BackgroundTransparency = 1, Text = nTitle, TextSize = 12,
+            TextColor3 = th.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
         }), "Bold")
         BindFont(Create("TextLabel", {
-            Size = UDim2.new(1, -42, 0, 26),
-            Position = UDim2.new(0, 34, 0, 25),
-            BackgroundTransparency = 1,
-            Text = nContent,
-            TextSize = 10,
-            TextColor3 = th.SubText,
-            TextWrapped = true,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            Parent = Card
+            Size = UDim2.new(1, -42, 0, 26), Position = UDim2.new(0, 34, 0, 25),
+            BackgroundTransparency = 1, Text = nContent, TextSize = 10,
+            TextColor3 = th.SubText, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top, Parent = Card
         }), "Regular")
         local ProgBar = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 3),
-            Position = UDim2.new(0, 0, 1, -3),
-            BackgroundColor3 = th.Accent,
-            BorderSizePixel = 0,
-            Parent = Card
+            Size = UDim2.new(1, 0, 0, 3), Position = UDim2.new(0, 0, 1, -3),
+            BackgroundColor3 = th.Accent, BorderSizePixel = 0, Parent = Card
         })
         Tween(ProgBar, nDuration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, {Size = UDim2.new(0, 0, 0, 3)})
         task.delay(nDuration, function()
             Tween(Card, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, {
-                Size = UDim2.new(1, 0, 0, 0),
-                BackgroundTransparency = 1
+                Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1
             })
             task.wait(0.26)
             if Card then Card:Destroy() end
         end)
     end
+
+    -- AddTab (Thêm vào cột dọc bên phải, nhấn vào chuyển khung chính sang Tab)
     function Window:AddTab(tCfg)
         tCfg = tCfg or {}
         local tabTitle = tostring(tCfg.Title or "Tab")
         local tabIcon = tostring(tCfg.Icon or "layers")
         local tabIndex = #self._tabs + 1
+
         local TabBtn = Create("TextButton", {
             Size = UDim2.new(1, -14, 0, 34),
             BackgroundColor3 = self._theme.CardBg,
@@ -1057,9 +1217,8 @@ function GlassLib:CreateWindow(cfg)
             AutoButtonColor = false,
             LayoutOrder = tabIndex,
             Parent = TabScroll
-        }, {
-            Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-        })
+        }, {Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
+
         local TIcon = Create("ImageLabel", {
             Size = UDim2.new(0, 16, 0, 16),
             Position = UDim2.new(0, 11, 0.5, -8),
@@ -1068,6 +1227,7 @@ function GlassLib:CreateWindow(cfg)
             Parent = TabBtn
         })
         ApplyWindIcon(TIcon, tabIcon)
+
         local TLbl = BindFont(Create("TextLabel", {
             Size = UDim2.new(1, -36, 1, 0),
             Position = UDim2.new(0, 33, 0, 0),
@@ -1079,6 +1239,7 @@ function GlassLib:CreateWindow(cfg)
             TextTruncate = Enum.TextTruncate.AtEnd,
             Parent = TabBtn
         }), "Medium")
+
         local Page = Create("ScrollingFrame", {
             Size = UDim2.new(1, 0, 1, 0),
             Position = UDim2.new(0, 0, 0, 0),
@@ -1091,17 +1252,10 @@ function GlassLib:CreateWindow(cfg)
             Visible = false,
             Parent = PageHolder
         }, {
-            Create("UIListLayout", {
-                Padding = UDim.new(0, 7),
-                SortOrder = Enum.SortOrder.LayoutOrder
-            }),
-            Create("UIPadding", {
-                PaddingTop = UDim.new(0, 3),
-                PaddingBottom = UDim.new(0, 12),
-                PaddingLeft = UDim.new(0, 2),
-                PaddingRight = UDim.new(0, 8)
-            })
+            Create("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}),
+            Create("UIPadding", {PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 8)})
         })
+
         local TabObj = {
             _btn = TabBtn,
             _icon = TIcon,
@@ -1110,33 +1264,12 @@ function GlassLib:CreateWindow(cfg)
             _index = tabIndex,
             _order = 0
         }
-        local function SelectThisTab()
-            if Window._activeTab == TabObj then return end
-            local th = Window._theme
-            for _, other in ipairs(Window._tabs) do
-                other._page.Visible = false
-                Tween(other._btn, 0.22, nil, nil, {BackgroundTransparency = 1})
-                Tween(other._icon, 0.22, nil, nil, {ImageColor3 = th.SubText})
-                Tween(other._lbl, 0.22, nil, nil, {TextColor3 = th.SubText})
-                BindFont(other._lbl, "Medium")
-            end
-            Window._activeTab = TabObj
-            BindFont(TabObj._lbl, "Bold")
-            Tween(TabBtn, 0.25, nil, nil, {BackgroundColor3 = th.CardBg, BackgroundTransparency = th.CardTrans})
-            Tween(TIcon, 0.25, nil, nil, {ImageColor3 = th.Accent})
-            Tween(TLbl, 0.25, nil, nil, {TextColor3 = th.Text})
-            local targetY = 7 + (tabIndex - 1) * 38 + 7
-            Tween(ActiveIndicator, 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-                Position = UDim2.new(0, 4, 0, targetY)
-            })
-            Page.Position = UDim2.new(0, 0, 0, 16)
-            Page.Visible = true
-            Tween(Page, 0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
-                Position = UDim2.new(0, 0, 0, 0)
-            })
+
+        TabBtn.MouseButton1Click:Connect(function()
+            SelectTabObject(TabObj)
             ApplySearchFilter()
-        end
-        TabBtn.MouseButton1Click:Connect(SelectThisTab)
+        end)
+
         Window:OnThemeChange(function(th)
             Page.ScrollBarImageColor3 = th.Accent
             if Window._activeTab == TabObj then
@@ -1148,30 +1281,22 @@ function GlassLib:CreateWindow(cfg)
                 Tween(TLbl, 0.2, nil, nil, {TextColor3 = th.SubText})
             end
         end)
+
         function TabObj:AddSection(title)
             self._order += 1
             local sTitle = type(title) == "table" and title.Title or tostring(title or "SECTION")
-            local Holder = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 22),
-                BackgroundTransparency = 1,
-                LayoutOrder = self._order,
-                Parent = Page
-            })
+            local Holder = Create("Frame", {Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = self._order, Parent = Page})
             Holder:SetAttribute("SearchKey", sTitle)
             local Lbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, 0, 1, 0),
-                Position = UDim2.new(0, 4, 0, 3),
-                BackgroundTransparency = 1,
-                Text = string.upper(sTitle),
-                TextSize = 11,
-                TextColor3 = Window._theme.Accent,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Holder
+                Size = UDim2.new(1, 0, 1, 0), Position = UDim2.new(0, 4, 0, 3), BackgroundTransparency = 1,
+                Text = string.upper(sTitle), TextSize = 11, TextColor3 = Window._theme.Accent,
+                TextXAlignment = Enum.TextXAlignment.Left, Parent = Holder
             }), "Bold")
             Window:OnThemeChange(function(th) Lbl.TextColor3 = th.Accent end)
             return Holder
         end
         TabObj.AddSeparator = TabObj.AddSection
+
         function TabObj:AddButton(bCfg)
             bCfg = bCfg or {}
             self._order += 1
@@ -1180,77 +1305,40 @@ function GlassLib:CreateWindow(cfg)
             local callback = bCfg.Callback or function() end
             local Card = Create("TextButton", {
                 Size = UDim2.new(1, 0, 0, bDesc ~= "" and 50 or 40),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                Text = "",
-                AutoButtonColor = false,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
+                BackgroundColor3 = Window._theme.CardBg, BackgroundTransparency = Window._theme.CardTrans,
+                Text = "", AutoButtonColor = false, LayoutOrder = self._order, Parent = Page
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
             Card:SetAttribute("SearchKey", bTitle .. " " .. bDesc)
             RippleEffect(Card, Window._theme.Accent)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
+            local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = Window._theme.StrokeTrans, Parent = Card})
             local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -48, 0, 17),
-                Position = UDim2.new(0, 13, 0, bDesc ~= "" and 8 or 11),
-                BackgroundTransparency = 1,
-                Text = bTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
+                Size = UDim2.new(1, -48, 0, 17), Position = UDim2.new(0, 13, 0, bDesc ~= "" and 8 or 11),
+                BackgroundTransparency = 1, Text = bTitle, TextSize = 12, TextColor3 = Window._theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             }), "Bold")
             local DLbl = nil
             if bDesc ~= "" then
                 DLbl = BindFont(Create("TextLabel", {
-                    Size = UDim2.new(1, -48, 0, 14),
-                    Position = UDim2.new(0, 13, 0, 27),
-                    BackgroundTransparency = 1,
-                    Text = bDesc,
-                    TextSize = 10,
-                    TextColor3 = Window._theme.SubText,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Parent = Card
+                    Size = UDim2.new(1, -48, 0, 14), Position = UDim2.new(0, 13, 0, 27),
+                    BackgroundTransparency = 1, Text = bDesc, TextSize = 10, TextColor3 = Window._theme.SubText,
+                    TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
                 }), "Regular")
             end
             local Arrow = Create("ImageLabel", {
-                Size = UDim2.new(0, 15, 0, 15),
-                Position = UDim2.new(1, -26, 0.5, -7.5),
-                BackgroundTransparency = 1,
-                ImageColor3 = Window._theme.Accent,
-                Parent = Card
+                Size = UDim2.new(0, 15, 0, 15), Position = UDim2.new(1, -26, 0.5, -7.5),
+                BackgroundTransparency = 1, ImageColor3 = Window._theme.Accent, Parent = Card
             })
             ApplyWindIcon(Arrow, bCfg.Icon or "chevron-right")
-            Card.MouseEnter:Connect(function()
-                Tween(Card, 0.18, nil, nil, {BackgroundColor3 = Window._theme.CardHover})
-            end)
-            Card.MouseLeave:Connect(function()
-                Tween(Card, 0.18, nil, nil, {BackgroundColor3 = Window._theme.CardBg})
-            end)
-            Card.MouseButton1Click:Connect(function()
-                Tween(Arrow, 0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Position = UDim2.new(1, -20, 0.5, -7.5)})
-                task.delay(0.12, function()
-                    Tween(Arrow, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Position = UDim2.new(1, -26, 0.5, -7.5)})
-                end)
-                task.spawn(callback)
-            end)
+            Card.MouseEnter:Connect(function() Tween(Card, 0.18, nil, nil, {BackgroundColor3 = Window._theme.CardHover}) end)
+            Card.MouseLeave:Connect(function() Tween(Card, 0.18, nil, nil, {BackgroundColor3 = Window._theme.CardBg}) end)
+            Card.MouseButton1Click:Connect(function() task.spawn(callback) end)
             Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                if DLbl then DLbl.TextColor3 = th.SubText end
-                Arrow.ImageColor3 = th.Accent
+                Card.BackgroundColor3 = th.CardBg; Card.BackgroundTransparency = th.CardTrans
+                Stroke.Color = th.Stroke; Stroke.Transparency = th.StrokeTrans
+                TLbl.TextColor3 = th.Text; if DLbl then DLbl.TextColor3 = th.SubText end; Arrow.ImageColor3 = th.Accent
             end)
         end
+
         function TabObj:AddToggle(tgCfg)
             tgCfg = tgCfg or {}
             self._order += 1
@@ -1263,76 +1351,39 @@ function GlassLib:CreateWindow(cfg)
             if flag then Window._flags[flag] = state end
             local Card = Create("Frame", {
                 Size = UDim2.new(1, 0, 0, tDesc ~= "" and 50 or 40),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
+                BackgroundColor3 = Window._theme.CardBg, BackgroundTransparency = Window._theme.CardTrans,
+                LayoutOrder = self._order, Parent = Page
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
             Card:SetAttribute("SearchKey", tTitle .. " " .. tDesc)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
+            local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = Window._theme.StrokeTrans, Parent = Card})
             local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -70, 0, 17),
-                Position = UDim2.new(0, 13, 0, tDesc ~= "" and 8 or 11),
-                BackgroundTransparency = 1,
-                Text = tTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
+                Size = UDim2.new(1, -70, 0, 17), Position = UDim2.new(0, 13, 0, tDesc ~= "" and 8 or 11),
+                BackgroundTransparency = 1, Text = tTitle, TextSize = 12, TextColor3 = Window._theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             }), "Bold")
             local DLbl = nil
             if tDesc ~= "" then
                 DLbl = BindFont(Create("TextLabel", {
-                    Size = UDim2.new(1, -70, 0, 14),
-                    Position = UDim2.new(0, 13, 0, 27),
-                    BackgroundTransparency = 1,
-                    Text = tDesc,
-                    TextSize = 10,
-                    TextColor3 = Window._theme.SubText,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Parent = Card
+                    Size = UDim2.new(1, -70, 0, 14), Position = UDim2.new(0, 13, 0, 27),
+                    BackgroundTransparency = 1, Text = tDesc, TextSize = 10, TextColor3 = Window._theme.SubText,
+                    TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
                 }), "Regular")
             end
             local Track = Create("TextButton", {
-                AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -13, 0.5, 0),
-                Size = UDim2.new(0, 42, 0, 22),
-                BackgroundColor3 = Window._theme.InputBg,
-                Text = "",
-                AutoButtonColor = false,
-                Parent = Card
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -13, 0.5, 0),
+                Size = UDim2.new(0, 42, 0, 22), BackgroundColor3 = Window._theme.InputBg,
+                Text = "", AutoButtonColor = false, Parent = Card
             })
             local TrackCorner = Create("UICorner", {CornerRadius = UDim.new(1, 0), Parent = Track})
-            local TrackStroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1.2,
-                Transparency = 0.25,
-                Parent = Track
-            })
+            local TrackStroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1.2, Transparency = 0.25, Parent = Track})
             local Knob = Create("Frame", {
-                AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 3, 0.5, 0),
-                Size = UDim2.new(0, 16, 0, 16),
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                Parent = Track
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-            })
+                AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0),
+                Size = UDim2.new(0, 16, 0, 16), BackgroundColor3 = Color3.fromRGB(255, 255, 255), Parent = Track
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
             local CheckIcon = Create("ImageLabel", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.new(0.5, 0, 0.5, 0),
-                Size = UDim2.new(0, 0, 0, 0),
-                BackgroundTransparency = 1,
-                ImageColor3 = Color3.fromRGB(255, 255, 255),
-                ImageTransparency = 1,
-                Parent = Track
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+                Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1,
+                ImageColor3 = Color3.fromRGB(255, 255, 255), ImageTransparency = 1, Parent = Track
             })
             ApplyWindIcon(CheckIcon, "check")
             local function RenderToggle(animate)
@@ -1340,24 +1391,19 @@ function GlassLib:CreateWindow(cfg)
                 local activeStyle = customStyle or Window._toggleStyle
                 local dur = animate and 0.24 or 0
                 if activeStyle == "Checkbox" then
-                    Knob.Visible = false
-                    CheckIcon.Visible = true
+                    Knob.Visible = false; CheckIcon.Visible = true
                     Tween(Track, dur, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-                        Size = UDim2.new(0, 22, 0, 22),
-                        BackgroundColor3 = state and th.Accent or th.InputBg
+                        Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = state and th.Accent or th.InputBg
                     })
                     Tween(TrackCorner, dur, nil, nil, {CornerRadius = UDim.new(0, 6)})
                     Tween(TrackStroke, dur, nil, nil, {Color = state and th.Accent or th.Stroke})
                     Tween(CheckIcon, dur, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-                        Size = state and UDim2.new(0, 14, 0, 14) or UDim2.new(0, 4, 0, 4),
-                        ImageTransparency = state and 0 or 1
+                        Size = state and UDim2.new(0, 14, 0, 14) or UDim2.new(0, 4, 0, 4), ImageTransparency = state and 0 or 1
                     })
                 else
-                    CheckIcon.Visible = false
-                    Knob.Visible = true
+                    CheckIcon.Visible = false; Knob.Visible = true
                     Tween(Track, dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
-                        Size = UDim2.new(0, 42, 0, 22),
-                        BackgroundColor3 = state and th.Accent or th.InputBg
+                        Size = UDim2.new(0, 42, 0, 22), BackgroundColor3 = state and th.Accent or th.InputBg
                     })
                     Tween(TrackCorner, dur, nil, nil, {CornerRadius = UDim.new(1, 0)})
                     Tween(TrackStroke, dur, nil, nil, {Color = state and th.Accent or th.Stroke})
@@ -1375,26 +1421,17 @@ function GlassLib:CreateWindow(cfg)
                 RenderToggle(true)
                 task.spawn(callback, state)
             end
-            if flag then
-                Window._flagSetters[flag] = function(v) ToggleController:SetValue(v) end
-            end
-            Track.MouseButton1Click:Connect(function()
-                ToggleController:SetValue(not state)
-            end)
-            table.insert(Window._toggleStyleListeners, function()
-                RenderToggle(true)
-            end)
+            if flag then Window._flagSetters[flag] = function(v) ToggleController:SetValue(v) end end
+            Track.MouseButton1Click:Connect(function() ToggleController:SetValue(not state) end)
+            table.insert(Window._toggleStyleListeners, function() RenderToggle(true) end)
             Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                if DLbl then DLbl.TextColor3 = th.SubText end
-                RenderToggle(false)
+                Card.BackgroundColor3 = th.CardBg; Card.BackgroundTransparency = th.CardTrans
+                Stroke.Color = th.Stroke; Stroke.Transparency = th.StrokeTrans
+                TLbl.TextColor3 = th.Text; if DLbl then DLbl.TextColor3 = th.SubText end; RenderToggle(false)
             end)
             return ToggleController
         end
+
         function TabObj:AddSlider(sCfg)
             sCfg = sCfg or {}
             self._order += 1
@@ -1407,105 +1444,29 @@ function GlassLib:CreateWindow(cfg)
             local callback = sCfg.Callback or function() end
             if flag then Window._flags[flag] = curVal end
             local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 54),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
+                Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = Window._theme.CardBg,
+                BackgroundTransparency = Window._theme.CardTrans, LayoutOrder = self._order, Parent = Page
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
             Card:SetAttribute("SearchKey", sTitle)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
+            local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = Window._theme.StrokeTrans, Parent = Card})
             local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -96, 0, 17),
-                Position = UDim2.new(0, 13, 0, 8),
-                BackgroundTransparency = 1,
-                Text = sTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
+                Size = UDim2.new(1, -96, 0, 17), Position = UDim2.new(0, 13, 0, 8),
+                BackgroundTransparency = 1, Text = sTitle, TextSize = 12, TextColor3 = Window._theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             }), "Bold")
             local ValBadge = BindFont(Create("TextLabel", {
-                Size = UDim2.new(0, 72, 0, 19),
-                Position = UDim2.new(1, -85, 0, 7),
-                BackgroundColor3 = Window._theme.InputBg,
-                BackgroundTransparency = 0.2,
-                Text = tostring(curVal) .. suffix,
-                TextSize = 11,
-                TextColor3 = Window._theme.Accent,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-            }), "Mono")
+                Size = UDim2.new(0, 72, 0, 19), Position = UDim2.new(1, -85, 0, 7),
+                BackgroundColor3 = Window._theme.InputBg, BackgroundTransparency = 0.2,
+                Text = tostring(curVal) .. suffix, TextSize = 11, TextColor3 = Window._theme.Accent, Parent = Card
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})}), "Mono")
             local Rail = Create("TextButton", {
-                Size = UDim2.new(1, -26, 0, 6),
-                Position = UDim2.new(0, 13, 0, 36),
-                BackgroundColor3 = Window._theme.InputBg,
-                Text = "",
-                AutoButtonColor = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-            })
+                Size = UDim2.new(1, -26, 0, 6), Position = UDim2.new(0, 13, 0, 36),
+                BackgroundColor3 = Window._theme.InputBg, Text = "", AutoButtonColor = false, Parent = Card
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
             local Fill = Create("Frame", {
                 Size = UDim2.new((curVal - minVal) / math.max(1, maxVal - minVal), 0, 1, 0),
-                BackgroundColor3 = Window._theme.Accent,
-                Parent = Rail
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
-                Create("UIGradient", {
-                    Color = ColorSequence.new(Window._theme.Accent, Window._theme.AccentSecondary)
-                })
-            })
-            local HaloRing = Create("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.new(1, 0, 0.5, 0),
-                Size = UDim2.new(0, 0, 0, 0),
-                BackgroundColor3 = Window._theme.Accent,
-                BackgroundTransparency = 1,
-                ZIndex = 3,
-                Parent = Fill
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-            })
-            local HaloStroke = Create("UIStroke", {
-                Color = Window._theme.Accent,
-                Thickness = 1.6,
-                Transparency = 1,
-                Parent = HaloRing
-            })
-            local Knob = Create("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.new(1, 0, 0.5, 0),
-                Size = UDim2.new(0, 10, 0, 10),
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                ZIndex = 4,
-                Parent = Fill
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-            })
-            local KnobStroke = Create("UIStroke", {
-                Color = Window._theme.Accent,
-                Thickness = 1.6,
-                Parent = Knob
-            })
-            local InnerDot = Create("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.new(0.5, 0, 0.5, 0),
-                Size = UDim2.new(0, 0, 0, 0),
-                BackgroundColor3 = Window._theme.Accent,
-                ZIndex = 5,
-                Parent = Knob
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)})
-            })
+                BackgroundColor3 = Window._theme.Accent, Parent = Rail
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
             local dragging = false
             local function SetSliderValue(v)
                 curVal = math.clamp(math.floor(tonumber(v) or minVal + 0.5), minVal, maxVal)
@@ -1518,48 +1479,16 @@ function GlassLib:CreateWindow(cfg)
             end
             if flag then Window._flagSetters[flag] = SetSliderValue end
             local function UpdateSliderFromInput(input)
-                local railWidth = math.max(1, Rail.AbsoluteSize.X)
-                local alpha = math.clamp((input.Position.X - Rail.AbsolutePosition.X) / railWidth, 0, 1)
+                local alpha = math.clamp((input.Position.X - Rail.AbsolutePosition.X) / math.max(1, Rail.AbsoluteSize.X), 0, 1)
                 SetSliderValue(minVal + (maxVal - minVal) * alpha)
             end
-            Rail.MouseEnter:Connect(function()
-                if not dragging then
-                    Tween(Knob, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 13, 0, 13)})
-                end
-            end)
-            Rail.MouseLeave:Connect(function()
-                if not dragging then
-                    Tween(Knob, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 10, 0, 10)})
-                end
-            end)
             Rail.InputBegan:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    dragging = true
-                    Tween(Knob, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 17, 0, 17)})
-                    Tween(KnobStroke, 0.2, nil, nil, {Thickness = 2.4})
-                    Tween(InnerDot, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 6, 0, 6)})
-                    Tween(HaloRing, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-                        Size = UDim2.new(0, 30, 0, 30),
-                        BackgroundTransparency = 0.78
-                    })
-                    Tween(HaloStroke, 0.24, nil, nil, {Transparency = 0.2})
-                    UpdateSliderFromInput(inp)
+                    dragging = true; UpdateSliderFromInput(inp)
                 end
             end)
             UserInputService.InputEnded:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    if dragging then
-                        dragging = false
-                        Tween(Knob, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 10, 0, 10)})
-                        Tween(KnobStroke, 0.2, nil, nil, {Thickness = 1.6})
-                        Tween(InnerDot, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 0, 0, 0)})
-                        Tween(HaloRing, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
-                            Size = UDim2.new(0, 0, 0, 0),
-                            BackgroundTransparency = 1
-                        })
-                        Tween(HaloStroke, 0.22, nil, nil, {Transparency = 1})
-                    end
-                end
+                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then dragging = false end
             end)
             UserInputService.InputChanged:Connect(function(inp)
                 if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
@@ -1567,22 +1496,14 @@ function GlassLib:CreateWindow(cfg)
                 end
             end)
             Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                ValBadge.BackgroundColor3 = th.InputBg
-                ValBadge.TextColor3 = th.Accent
-                Rail.BackgroundColor3 = th.InputBg
-                Fill.BackgroundColor3 = th.Accent
-                KnobStroke.Color = th.Accent
-                InnerDot.BackgroundColor3 = th.Accent
-                HaloRing.BackgroundColor3 = th.Accent
-                HaloStroke.Color = th.Accent
+                Card.BackgroundColor3 = th.CardBg; Card.BackgroundTransparency = th.CardTrans
+                Stroke.Color = th.Stroke; Stroke.Transparency = th.StrokeTrans
+                TLbl.TextColor3 = th.Text; ValBadge.BackgroundColor3 = th.InputBg; ValBadge.TextColor3 = th.Accent
+                Rail.BackgroundColor3 = th.InputBg; Fill.BackgroundColor3 = th.Accent
             end)
             return {SetValue = SetSliderValue}
         end
+
         function TabObj:AddDropdown(dCfg)
             dCfg = dCfg or {}
             self._order += 1
@@ -1598,689 +1519,131 @@ function GlassLib:CreateWindow(cfg)
             if flag then Window._flags[flag] = selected end
             local isOpen = false
             local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 42),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                ClipsDescendants = true,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
+                Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = Window._theme.CardBg,
+                BackgroundTransparency = Window._theme.CardTrans, ClipsDescendants = true, LayoutOrder = self._order, Parent = Page
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
             Card:SetAttribute("SearchKey", dTitle)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
-            local HeaderBtn = Create("TextButton", {
-                Size = UDim2.new(1, 0, 0, 42),
-                BackgroundTransparency = 1,
-                Text = "",
-                Parent = Card
-            })
+            local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = Window._theme.StrokeTrans, Parent = Card})
+            local HeaderBtn = Create("TextButton", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Text = "", Parent = Card})
             local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(0.48, 0, 1, 0),
-                Position = UDim2.new(0, 13, 0, 0),
-                BackgroundTransparency = 1,
-                Text = dTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = HeaderBtn
+                Size = UDim2.new(0.48, 0, 1, 0), Position = UDim2.new(0, 13, 0, 0), BackgroundTransparency = 1,
+                Text = dTitle, TextSize = 12, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = HeaderBtn
             }), "Bold")
             local SelectedLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(0.45, -34, 1, 0),
-                Position = UDim2.new(0.52, 0, 0, 0),
-                BackgroundTransparency = 1,
-                Text = "",
-                TextSize = 11,
-                TextColor3 = Window._theme.Accent,
-                TextXAlignment = Enum.TextXAlignment.Right,
-                TextTruncate = Enum.TextTruncate.AtEnd,
-                Parent = HeaderBtn
+                Size = UDim2.new(0.45, -34, 1, 0), Position = UDim2.new(0.52, 0, 0, 0), BackgroundTransparency = 1,
+                Text = "", TextSize = 11, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Right,
+                TextTruncate = Enum.TextTruncate.AtEnd, Parent = HeaderBtn
             }), "Medium")
             local Chevron = Create("ImageLabel", {
-                Size = UDim2.new(0, 15, 0, 15),
-                Position = UDim2.new(1, -26, 0.5, -7.5),
-                BackgroundTransparency = 1,
-                ImageColor3 = Window._theme.SubText,
-                Parent = HeaderBtn
+                Size = UDim2.new(0, 15, 0, 15), Position = UDim2.new(1, -26, 0.5, -7.5),
+                BackgroundTransparency = 1, ImageColor3 = Window._theme.SubText, Parent = HeaderBtn
             })
             ApplyWindIcon(Chevron, "chevron-down")
-            local FilterBox = BindFont(Create("TextBox", {
-                Size = UDim2.new(1, -22, 0, 26),
-                Position = UDim2.new(0, 11, 0, 45),
-                BackgroundColor3 = Window._theme.InputBg,
-                PlaceholderText = "🔍 Filter options...",
-                PlaceholderColor3 = Window._theme.SubText,
-                Text = "",
-                TextSize = 10,
-                TextColor3 = Window._theme.Text,
-                ClearTextOnFocus = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-            }), "Regular")
             local ListScroll = Create("ScrollingFrame", {
-                Size = UDim2.new(1, -22, 0, 118),
-                Position = UDim2.new(0, 11, 0, 76),
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                ScrollBarThickness = 2,
-                ScrollBarImageColor3 = Window._theme.Accent,
-                AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                CanvasSize = UDim2.new(0, 0, 0, 0),
-                Parent = Card
-            }, {
-                Create("UIListLayout", {Padding = UDim.new(0, 4)})
-            })
+                Size = UDim2.new(1, -22, 0, 118), Position = UDim2.new(0, 11, 0, 48),
+                BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+                ScrollBarImageColor3 = Window._theme.Accent, AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                CanvasSize = UDim2.new(0, 0, 0, 0), Parent = Card
+            }, {Create("UIListLayout", {Padding = UDim.new(0, 4)})})
             local function UpdateSelectedText()
                 if isMulti then
                     local items = {}
-                    for _, opt in ipairs(options) do
-                        if selected[opt] then table.insert(items, opt) end
-                    end
+                    for _, opt in ipairs(options) do if selected[opt] then table.insert(items, opt) end end
                     SelectedLbl.Text = #items > 0 and table.concat(items, ", ") or "None"
                 else
                     SelectedLbl.Text = selected ~= "" and tostring(selected) or "Select..."
                 end
             end
             local function RebuildOptions()
-                for _, ch in ipairs(ListScroll:GetChildren()) do
-                    if ch:IsA("TextButton") then ch:Destroy() end
-                end
-                local q = string.lower(FilterBox.Text or "")
+                for _, ch in ipairs(ListScroll:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
                 for _, opt in ipairs(options) do
                     local optStr = tostring(opt)
-                    if q == "" or string.find(string.lower(optStr), q, 1, true) then
-                        local isChosen = isMulti and (selected[optStr] == true) or (selected == optStr)
-                        local OptBtn = BindFont(Create("TextButton", {
-                            Size = UDim2.new(1, -4, 0, 26),
-                            BackgroundColor3 = isChosen and Window._theme.Accent or Window._theme.InputBg,
-                            BackgroundTransparency = isChosen and 0.78 or 0.25,
-                            Text = "   " .. optStr,
-                            TextSize = 11,
-                            TextColor3 = isChosen and Window._theme.Accent or Window._theme.Text,
-                            TextXAlignment = Enum.TextXAlignment.Left,
-                            AutoButtonColor = false,
-                            Parent = ListScroll
-                        }, {
-                            Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-                        }), isChosen and "Bold" or "Regular")
-                        OptBtn.MouseButton1Click:Connect(function()
-                            if isMulti then
-                                selected[optStr] = not selected[optStr]
-                                UpdateSelectedText()
-                                RebuildOptions()
-                                local out = {}
-                                for k, v in pairs(selected) do if v then table.insert(out, k) end end
-                                if flag then Window._flags[flag] = out end
-                                task.spawn(callback, out)
-                            else
-                                selected = optStr
-                                if flag then Window._flags[flag] = selected end
-                                UpdateSelectedText()
-                                RebuildOptions()
-                                task.spawn(callback, selected)
-                            end
-                        end)
-                    end
+                    local isChosen = isMulti and (selected[optStr] == true) or (selected == optStr)
+                    local OptBtn = BindFont(Create("TextButton", {
+                        Size = UDim2.new(1, -4, 0, 26),
+                        BackgroundColor3 = isChosen and Window._theme.Accent or Window._theme.InputBg,
+                        BackgroundTransparency = isChosen and 0.78 or 0.25,
+                        Text = "   " .. optStr, TextSize = 11,
+                        TextColor3 = isChosen and Window._theme.Accent or Window._theme.Text,
+                        TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, Parent = ListScroll
+                    }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})}), isChosen and "Bold" or "Regular")
+                    OptBtn.MouseButton1Click:Connect(function()
+                        if isMulti then
+                            selected[optStr] = not selected[optStr]
+                            UpdateSelectedText(); RebuildOptions()
+                            local out = {}; for k, v in pairs(selected) do if v then table.insert(out, k) end end
+                            if flag then Window._flags[flag] = out end
+                            task.spawn(callback, out)
+                        else
+                            selected = optStr
+                            if flag then Window._flags[flag] = selected end
+                            UpdateSelectedText(); RebuildOptions()
+                            task.spawn(callback, selected)
+                        end
+                    end)
                 end
             end
-            FilterBox:GetPropertyChangedSignal("Text"):Connect(RebuildOptions)
-            UpdateSelectedText()
-            RebuildOptions()
+            UpdateSelectedText(); RebuildOptions()
             HeaderBtn.MouseButton1Click:Connect(function()
                 isOpen = not isOpen
                 Tween(Chevron, 0.22, nil, nil, {Rotation = isOpen and 180 or 0})
-                local targetH = isOpen and math.min(204, 84 + #options * 30) or 42
                 Tween(Card, 0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
-                    Size = UDim2.new(1, 0, 0, targetH)
+                    Size = UDim2.new(1, 0, 0, isOpen and math.min(176, 54 + #options * 30) or 42)
                 })
             end)
             Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                SelectedLbl.TextColor3 = th.Accent
-                Chevron.ImageColor3 = th.SubText
-                FilterBox.BackgroundColor3 = th.InputBg
-                FilterBox.TextColor3 = th.Text
+                Card.BackgroundColor3 = th.CardBg; Card.BackgroundTransparency = th.CardTrans
+                Stroke.Color = th.Stroke; Stroke.Transparency = th.StrokeTrans
+                TLbl.TextColor3 = th.Text; SelectedLbl.TextColor3 = th.Accent; Chevron.ImageColor3 = th.SubText
                 RebuildOptions()
             end)
-            local DropController = {}
-            function DropController:Refresh(newOptions, newDefault)
-                options = newOptions or {}
-                if newDefault ~= nil then selected = newDefault end
-                UpdateSelectedText()
-                RebuildOptions()
-            end
-            return DropController
-        end
-        function TabObj:AddMultiDropdown(mCfg)
-            mCfg = mCfg or {}
-            mCfg.Multi = true
-            return self:AddDropdown(mCfg)
-        end
-        function TabObj:AddKeybind(kCfg)
-            kCfg = kCfg or {}
-            self._order += 1
-            local kTitle = tostring(kCfg.Title or "Keybind")
-            local currentKey = kCfg.Default or Enum.KeyCode.E
-            local callback = kCfg.Callback or function() end
-            local listening = false
-            local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 40),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
-            Card:SetAttribute("SearchKey", kTitle)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
-            local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -105, 1, 0),
-                Position = UDim2.new(0, 13, 0, 0),
-                BackgroundTransparency = 1,
-                Text = kTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
-            }), "Bold")
-            local KeyBtn = BindFont(Create("TextButton", {
-                AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -13, 0.5, 0),
-                Size = UDim2.new(0, 78, 0, 24),
-                BackgroundColor3 = Window._theme.InputBg,
-                Text = "[" .. tostring(currentKey.Name) .. "]",
-                TextSize = 11,
-                TextColor3 = Window._theme.Accent,
-                AutoButtonColor = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-            }), "Mono")
-            local kbEntry = {
-                Key = currentKey,
-                Trigger = function()
-                    if not listening then callback(currentKey) end
+            return {
+                Refresh = function(_, newOptions, newDefault)
+                    options = newOptions or {}
+                    if newDefault ~= nil then selected = newDefault end
+                    UpdateSelectedText(); RebuildOptions()
                 end
             }
-            table.insert(Window._keybinds, kbEntry)
-            KeyBtn.MouseButton1Click:Connect(function()
-                listening = true
-                KeyBtn.Text = "[Press...]"
-            end)
-            UserInputService.InputBegan:Connect(function(inp)
-                if listening and inp.UserInputType == Enum.UserInputType.Keyboard then
-                    currentKey = inp.KeyCode
-                    kbEntry.Key = currentKey
-                    KeyBtn.Text = "[" .. tostring(currentKey.Name) .. "]"
-                    task.wait(0.05)
-                    listening = false
-                end
-            end)
-            Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                KeyBtn.BackgroundColor3 = th.InputBg
-                KeyBtn.TextColor3 = th.Accent
-            end)
         end
-        function TabObj:AddColorPicker(cCfg)
-            cCfg = cCfg or {}
-            self._order += 1
-            local cTitle = tostring(cCfg.Title or "Color Picker")
-            local curColor = cCfg.Default or Color3.fromRGB(95, 215, 255)
-            local callback = cCfg.Callback or function() end
-            local h, s, v = curColor:ToHSV()
-            local expanded = false
-            local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 40),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                ClipsDescendants = true,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
-            Card:SetAttribute("SearchKey", cTitle)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
-            local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -85, 0, 40),
-                Position = UDim2.new(0, 13, 0, 0),
-                BackgroundTransparency = 1,
-                Text = cTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
-            }), "Bold")
-            local SwatchBtn = Create("TextButton", {
-                AnchorPoint = Vector2.new(1, 0),
-                Position = UDim2.new(1, -13, 0, 8),
-                Size = UDim2.new(0, 44, 0, 24),
-                BackgroundColor3 = curColor,
-                Text = "",
-                AutoButtonColor = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)}),
-                Create("UIStroke", {Color = Color3.fromRGB(255, 255, 255), Thickness = 1, Transparency = 0.4})
-            })
-            local HueBar = Create("TextButton", {
-                Size = UDim2.new(1, -26, 0, 13),
-                Position = UDim2.new(0, 13, 0, 48),
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                Text = "",
-                AutoButtonColor = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
-                Create("UIGradient", {
-                    Color = ColorSequence.new({
-                        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
-                        ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
-                        ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
-                        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)),
-                        ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
-                        ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
-                        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0))
-                    })
-                })
-            })
-            local SatBar = Create("TextButton", {
-                Size = UDim2.new(1, -26, 0, 13),
-                Position = UDim2.new(0, 13, 0, 68),
-                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-                Text = "",
-                AutoButtonColor = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
-                Create("UIGradient", {
-                    Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromHSV(h, 1, 1))
-                })
-            })
-            local function ApplyHSV()
-                curColor = Color3.fromHSV(h, s, v)
-                SwatchBtn.BackgroundColor3 = curColor
-                task.spawn(callback, curColor)
-            end
-            SwatchBtn.MouseButton1Click:Connect(function()
-                expanded = not expanded
-                Tween(Card, 0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
-                    Size = UDim2.new(1, 0, 0, expanded and 92 or 40)
-                })
-            end)
-            HueBar.MouseButton1Down:Connect(function(x)
-                h = math.clamp((x - HueBar.AbsolutePosition.X) / math.max(1, HueBar.AbsoluteSize.X), 0, 1)
-                ApplyHSV()
-            end)
-            SatBar.MouseButton1Down:Connect(function(x)
-                s = math.clamp((x - SatBar.AbsolutePosition.X) / math.max(1, SatBar.AbsoluteSize.X), 0, 1)
-                ApplyHSV()
-            end)
-            Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-            end)
+
+        function TabObj:AddMultiDropdown(mCfg)
+            mCfg = mCfg or {}; mCfg.Multi = true; return self:AddDropdown(mCfg)
         end
+
         function TabObj:AddTextbox(tbCfg)
             tbCfg = tbCfg or {}
             self._order += 1
             local tTitle = tostring(tbCfg.Title or "Input")
-            local placeholder = tostring(tbCfg.Placeholder or "Type here...")
-            local defaultText = tostring(tbCfg.Default or "")
             local callback = tbCfg.Callback or function() end
             local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 42),
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
+                Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = Window._theme.CardBg,
+                BackgroundTransparency = Window._theme.CardTrans, LayoutOrder = self._order, Parent = Page
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
             Card:SetAttribute("SearchKey", tTitle)
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
+            local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = Window._theme.StrokeTrans, Parent = Card})
             local TLbl = BindFont(Create("TextLabel", {
-                Size = UDim2.new(0.5, 0, 1, 0),
-                Position = UDim2.new(0, 13, 0, 0),
-                BackgroundTransparency = 1,
-                Text = tTitle,
-                TextSize = 12,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
+                Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.new(0, 13, 0, 0), BackgroundTransparency = 1,
+                Text = tTitle, TextSize = 12, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             }), "Bold")
             local Box = BindFont(Create("TextBox", {
-                Size = UDim2.new(0.45, -15, 0, 26),
-                Position = UDim2.new(0.55, 0, 0.5, -13),
-                BackgroundColor3 = Window._theme.InputBg,
-                PlaceholderText = placeholder,
-                PlaceholderColor3 = Window._theme.SubText,
-                Text = defaultText,
-                TextSize = 11,
-                TextColor3 = Window._theme.Text,
-                ClearTextOnFocus = false,
-                Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-            }), "Regular")
-            Box.FocusLost:Connect(function()
-                task.spawn(callback, Box.Text)
-            end)
+                Size = UDim2.new(0.45, -15, 0, 26), Position = UDim2.new(0.55, 0, 0.5, -13),
+                BackgroundColor3 = Window._theme.InputBg, PlaceholderText = tostring(tbCfg.Placeholder or "Type here..."),
+                PlaceholderColor3 = Window._theme.SubText, Text = tostring(tbCfg.Default or ""),
+                TextSize = 11, TextColor3 = Window._theme.Text, ClearTextOnFocus = false, Parent = Card
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})}), "Regular")
+            Box.FocusLost:Connect(function() task.spawn(callback, Box.Text) end)
             Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.CardBg
-                Card.BackgroundTransparency = th.CardTrans
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                TLbl.TextColor3 = th.Text
-                Box.BackgroundColor3 = th.InputBg
-                Box.TextColor3 = th.Text
-                Box.PlaceholderColor3 = th.SubText
+                Card.BackgroundColor3 = th.CardBg; Card.BackgroundTransparency = th.CardTrans
+                Stroke.Color = th.Stroke; Stroke.Transparency = th.StrokeTrans
+                TLbl.TextColor3 = th.Text; Box.BackgroundColor3 = th.InputBg; Box.TextColor3 = th.Text
             end)
         end
-        function TabObj:AddConsole(conCfg)
-            conCfg = conCfg or {}
-            self._order += 1
-            local cTitle = tostring(conCfg.Title or "Live Activity Console")
-            local height = tonumber(conCfg.Height) or 130
-            local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, height),
-                BackgroundColor3 = Window._theme.InputBg,
-                BackgroundTransparency = 0.15,
-                LayoutOrder = self._order,
-                Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
-            Card:SetAttribute("SearchKey", cTitle .. " Console Logs")
-            local Stroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = Card
-            })
-            local Header = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -20, 0, 22),
-                Position = UDim2.new(0, 11, 0, 4),
-                BackgroundTransparency = 1,
-                Text = "▸ " .. cTitle,
-                TextSize = 11,
-                TextColor3 = Window._theme.Accent,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Card
-            }), "Mono")
-            local LogScroll = Create("ScrollingFrame", {
-                Size = UDim2.new(1, -20, 1, -32),
-                Position = UDim2.new(0, 10, 0, 26),
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                ScrollBarThickness = 2,
-                AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                CanvasSize = UDim2.new(0, 0, 0, 0),
-                Parent = Card
-            }, {
-                Create("UIListLayout", {Padding = UDim.new(0, 3)})
-            })
-            local ConsoleCtrl = {}
-            function ConsoleCtrl:Log(msg, level)
-                local color = Window._theme.Text
-                if level == "SUCCESS" then color = Color3.fromRGB(74, 222, 128)
-                elseif level == "WARN" then color = Color3.fromRGB(250, 204, 21)
-                elseif level == "ERROR" then color = Color3.fromRGB(248, 113, 113) end
-                BindFont(Create("TextLabel", {
-                    Size = UDim2.new(1, 0, 0, 15),
-                    BackgroundTransparency = 1,
-                    Text = string.format("[%s] %s", os.date("%H:%M:%S"), tostring(msg)),
-                    TextSize = 10,
-                    TextColor3 = color,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Parent = LogScroll
-                }), "Mono")
-            end
-            function ConsoleCtrl:Clear()
-                for _, c in ipairs(LogScroll:GetChildren()) do
-                    if c:IsA("TextLabel") then c:Destroy() end
-                end
-            end
-            Window:OnThemeChange(function(th)
-                Card.BackgroundColor3 = th.InputBg
-                Stroke.Color = th.Stroke
-                Stroke.Transparency = th.StrokeTrans
-                Header.TextColor3 = th.Accent
-            end)
-            return ConsoleCtrl
-        end
+
         table.insert(self._tabs, TabObj)
-        if #self._tabs == 1 then
-            SelectThisTab()
-        end
         return TabObj
     end
-    function Window:AddInfoTab(infoCfg)
-        infoCfg = infoCfg or {}
-        local Tab = self:AddTab({
-            Title = infoCfg.Title or "Info",
-            Icon = infoCfg.Icon or "info"
-        })
-        local placeId = infoCfg.PlaceId or game.PlaceId
-        local gameTitle = infoCfg.GameName or "Loading Game Name..."
-        local HeroCard = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 136),
-            BackgroundColor3 = self._theme.CardBg,
-            BackgroundTransparency = self._theme.CardTrans,
-            ClipsDescendants = true,
-            LayoutOrder = 1,
-            Parent = Tab._page
-        }, {
-            Create("UICorner", {CornerRadius = UDim.new(0, 11)})
-        })
-        HeroCard:SetAttribute("SearchKey", "Game Info Thumbnail Banner Server")
-        local HeroStroke = Create("UIStroke", {
-            Color = self._theme.Stroke,
-            Thickness = 1.2,
-            Transparency = self._theme.StrokeTrans,
-            Parent = HeroCard
-        })
-        Create("ImageLabel", {
-            Size = UDim2.new(1, 0, 1, 0),
-            BackgroundTransparency = 1,
-            Image = string.format("rbxthumb://type=GameThumbnail&id=%d&w=768&h=432", placeId),
-            ScaleType = Enum.ScaleType.Crop,
-            ImageTransparency = 0.25,
-            Parent = HeroCard
-        }, {
-            Create("UICorner", {CornerRadius = UDim.new(0, 11)}),
-            Create("UIGradient", {
-                Rotation = 90,
-                Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(10, 12, 18)),
-                Transparency = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 0.35),
-                    NumberSequenceKeypoint.new(0.65, 0.2),
-                    NumberSequenceKeypoint.new(1, 0.02)
-                })
-            })
-        })
-        Create("ImageLabel", {
-            Size = UDim2.new(0, 52, 0, 52),
-            Position = UDim2.new(0, 14, 1, -64),
-            BackgroundColor3 = self._theme.InputBg,
-            Image = string.format("rbxthumb://type=GameIcon&id=%d&w=150&h=150", placeId),
-            Parent = HeroCard
-        }, {
-            Create("UICorner", {CornerRadius = UDim.new(0, 9)}),
-            Create("UIStroke", {Color = self._theme.Accent, Thickness = 1.5})
-        })
-        local GameNameLbl = BindFont(Create("TextLabel", {
-            Size = UDim2.new(1, -190, 0, 20),
-            Position = UDim2.new(0, 78, 1, -60),
-            BackgroundTransparency = 1,
-            Text = gameTitle,
-            TextSize = 15,
-            TextColor3 = Color3.fromRGB(255, 255, 255),
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextTruncate = Enum.TextTruncate.AtEnd,
-            Parent = HeroCard
-        }), "Bold")
-        BindFont(Create("TextLabel", {
-            Size = UDim2.new(1, -190, 0, 15),
-            Position = UDim2.new(0, 78, 1, -38),
-            BackgroundTransparency = 1,
-            Text = string.format("Place ID: %d  •  Player: @%s", placeId, LocalPlayer.Name),
-            TextSize = 10,
-            TextColor3 = Color3.fromRGB(210, 220, 240),
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Parent = HeroCard
-        }), "Medium")
-        if not infoCfg.GameName then
-            task.spawn(function()
-                local ok, info = pcall(function()
-                    return MarketplaceService:GetProductInfo(placeId)
-                end)
-                if ok and info and info.Name then
-                    GameNameLbl.Text = info.Name
-                end
-            end)
-        end
-        local GridContainer = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundTransparency = 1,
-            LayoutOrder = 2,
-            Parent = Tab._page
-        }, {
-            Create("UIGridLayout", {
-                CellSize = UDim2.new(0.5, -5, 0, 68),
-                CellPadding = UDim2.new(0, 8, 0, 8),
-                SortOrder = Enum.SortOrder.LayoutOrder
-            })
-        })
-        GridContainer:SetAttribute("SearchKey", "Stats Info Metrics FPS Ping Custom")
-        Tab._order = 3
-        function Tab:AddStatCard(cardCfg)
-            cardCfg = cardCfg or {}
-            local cTitle = tostring(cardCfg.Title or "Stat")
-            local cVal = tostring(cardCfg.Value or "0")
-            local cSub = tostring(cardCfg.SubText or "")
-            local cIcon = tostring(cardCfg.Icon or "activity")
-            local SCard = Create("Frame", {
-                BackgroundColor3 = Window._theme.CardBg,
-                BackgroundTransparency = Window._theme.CardTrans,
-                Parent = GridContainer
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)})
-            })
-            local SStroke = Create("UIStroke", {
-                Color = Window._theme.Stroke,
-                Thickness = 1,
-                Transparency = Window._theme.StrokeTrans,
-                Parent = SCard
-            })
-            local IconBadge = Create("Frame", {
-                Size = UDim2.new(0, 34, 0, 34),
-                Position = UDim2.new(0, 11, 0.5, -17),
-                BackgroundColor3 = Window._theme.InputBg,
-                BackgroundTransparency = 0.2,
-                Parent = SCard
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 8)})
-            })
-            local SIcon = Create("ImageLabel", {
-                Size = UDim2.new(0, 17, 0, 17),
-                Position = UDim2.new(0.5, -8.5, 0.5, -8.5),
-                BackgroundTransparency = 1,
-                ImageColor3 = Window._theme.Accent,
-                Parent = IconBadge
-            })
-            ApplyWindIcon(SIcon, cIcon)
-            local STLab = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -56, 0, 14),
-                Position = UDim2.new(0, 52, 0, 9),
-                BackgroundTransparency = 1,
-                Text = cTitle,
-                TextSize = 10,
-                TextColor3 = Window._theme.SubText,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = SCard
-            }), "Medium")
-            local SVLab = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -56, 0, 20),
-                Position = UDim2.new(0, 52, 0, 24),
-                BackgroundTransparency = 1,
-                Text = cVal,
-                TextSize = 14,
-                TextColor3 = Window._theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                TextTruncate = Enum.TextTruncate.AtEnd,
-                Parent = SCard
-            }), "Bold")
-            local SSLab = BindFont(Create("TextLabel", {
-                Size = UDim2.new(1, -56, 0, 12),
-                Position = UDim2.new(0, 52, 0, 46),
-                BackgroundTransparency = 1,
-                Text = cSub,
-                TextSize = 9,
-                TextColor3 = Window._theme.Accent,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = SCard
-            }), "Regular")
-            Window:OnThemeChange(function(th)
-                SCard.BackgroundColor3 = th.CardBg
-                SCard.BackgroundTransparency = th.CardTrans
-                SStroke.Color = th.Stroke
-                SStroke.Transparency = th.StrokeTrans
-                IconBadge.BackgroundColor3 = th.InputBg
-                SIcon.ImageColor3 = th.Accent
-                STLab.TextColor3 = th.SubText
-                SVLab.TextColor3 = th.Text
-                SSLab.TextColor3 = th.Accent
-            end)
-            local StatController = {}
-            function StatController:SetValue(newValue, newSubText)
-                if newValue ~= nil then SVLab.Text = tostring(newValue) end
-                if newSubText ~= nil then SSLab.Text = tostring(newSubText) end
-            end
-            return StatController
-        end
-        Window:OnThemeChange(function(th)
-            HeroCard.BackgroundColor3 = th.CardBg
-            HeroStroke.Color = th.Stroke
-            HeroStroke.Transparency = th.StrokeTrans
-        end)
-        return Tab
-    end
+
     return Window
 end
+
 return GlassLib
