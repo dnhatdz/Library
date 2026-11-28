@@ -87,6 +87,24 @@ local FontStyles = {
     }
 }
 local Themes = {
+    ["Dynex Ember"] = {
+        WindowBg = Color3.fromRGB(10, 8, 8),
+        WindowTrans = 0.04,
+        SidebarBg = Color3.fromRGB(16, 12, 11),
+        SidebarTrans = 0.04,
+        CardBg = Color3.fromRGB(23, 18, 17),
+        CardTrans = 0.04,
+        CardHover = Color3.fromRGB(34, 25, 22),
+        InputBg = Color3.fromRGB(14, 11, 11),
+        InputTrans = 0.05,
+        Accent = Color3.fromRGB(234, 88, 12),
+        AccentSecondary = Color3.fromRGB(249, 115, 22),
+        Text = Color3.fromRGB(245, 242, 240),
+        SubText = Color3.fromRGB(163, 150, 145),
+        Stroke = Color3.fromRGB(68, 44, 34),
+        StrokeTrans = 0.35,
+        UseBlur = false
+    },
     ["Liquid Glass"] = {
         WindowBg = Color3.fromRGB(14, 16, 26),
         WindowTrans = 0.24,
@@ -278,7 +296,7 @@ local function MakeDraggable(handle, target, uiScaleObj)
 end
 local GlassLib = {}
 GlassLib.__index = GlassLib
-GlassLib.Themes = {"Liquid Glass", "Dark", "White", "Rose", "Purple", "Cyan"}
+GlassLib.Themes = {"Dynex Ember", "Liquid Glass", "Dark", "White", "Rose", "Purple", "Cyan"}
 GlassLib.Fonts = {"Minecraft", "Normal"}
 function GlassLib:CreateWindow(cfg)
     cfg = cfg or {}
@@ -286,8 +304,8 @@ function GlassLib:CreateWindow(cfg)
     local SubTitleText = tostring(cfg.SubTitle or "Liquid Glass Pro v4.2")
     local WinSize = cfg.Size or UDim2.new(0, 680, 0, 440)
     local MinimizeKey = cfg.MinimizeKey or Enum.KeyCode.RightControl
-    local CurrentThemeName = cfg.Theme and Themes[cfg.Theme] and cfg.Theme or "Rose"
-    local CurrentToggleStyle = (cfg.ToggleStyle == "Checkbox") and "Checkbox" or "Switch"
+    local CurrentThemeName = cfg.Theme and Themes[cfg.Theme] and cfg.Theme or "Dynex Ember"
+    local CurrentToggleStyle = (cfg.ToggleStyle == "Switch") and "Switch" or "Checkbox"
     local CurrentFontMode = (cfg.Font == "Normal" or cfg.FontStyle == "Normal") and "Normal" or "Minecraft"
     local AutoScaleEnabled = (cfg.AutoResize ~= false)
     local ConfigFolder = tostring(cfg.ConfigFolder or "DN_AetherConfigs")
@@ -530,14 +548,50 @@ function GlassLib:CreateWindow(cfg)
         Parent = MainFrame
     })
     MakeDraggable(Topbar, MainFrame, WindowScale)
-    local TopLogo = Create("ImageLabel", {
-        Size = UDim2.new(0, 20, 0, 20),
-        Position = UDim2.new(0, 16, 0.5, -10),
+    local TopLogo = Create("ViewportFrame", {
+        Size = UDim2.new(0, 28, 0, 28),
+        Position = UDim2.new(0, 12, 0.5, -14),
         BackgroundTransparency = 1,
-        ImageColor3 = Theme.Accent,
+        Ambient = Color3.fromRGB(255, 160, 110),
+        LightColor = Color3.fromRGB(255, 220, 190),
+        LightDirection = Vector3.new(-1, -1, -1),
         Parent = Topbar
     })
-    ApplyWindIcon(TopLogo, cfg.Icon or "sparkles")
+    pcall(function()
+        local vpCam = Instance.new("Camera")
+        vpCam.CFrame = CFrame.new(Vector3.new(0, 0.4, 3.6), Vector3.zero)
+        vpCam.Parent = TopLogo
+        TopLogo.CurrentCamera = vpCam
+
+        local model3d = Instance.new("Model")
+        model3d.Name = "DynexCore3D"
+
+        local core = Instance.new("Part")
+        core.Size = Vector3.new(1.35, 1.35, 1.35)
+        core.Material = Enum.Material.Neon
+        core.Color = Color3.fromRGB(234, 88, 12)
+        core.Anchored = true
+        core.CFrame = CFrame.Angles(math.rad(25), math.rad(45), 0)
+        core.Parent = model3d
+
+        local shell = Instance.new("Part")
+        shell.Size = Vector3.new(1.7, 1.7, 1.7)
+        shell.Material = Enum.Material.SmoothPlastic
+        shell.Color = Color3.fromRGB(24, 18, 17)
+        shell.Transparency = 0.45
+        shell.Anchored = true
+        shell.CFrame = CFrame.Angles(math.rad(-20), math.rad(15), math.rad(30))
+        shell.Parent = model3d
+
+        model3d.Parent = TopLogo
+        local angle = 0
+        RunService.RenderStepped:Connect(function(dt)
+            if not TopLogo or not TopLogo.Parent then return end
+            angle = angle + dt * 1.1
+            core.CFrame = CFrame.Angles(math.rad(25), angle, math.rad(15))
+            shell.CFrame = CFrame.Angles(-angle * 0.6, -angle * 0.8, math.rad(30))
+        end)
+    end)
     local TitleLbl = BindFont(Create("TextLabel", {
         Size = UDim2.new(0, 175, 0, 18),
         Position = UDim2.new(0, 44, 0, 8),
