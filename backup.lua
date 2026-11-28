@@ -1,7 +1,6 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
@@ -153,7 +152,7 @@ function DynexAmber:CreateWindow(cfg)
     local SeriesName = tostring(cfg.SeriesName or "DYNEX Z SERIES")
     local Tagline = tostring(cfg.Tagline or "SCRIPT ROBLOX TỐT NHẤT 2026")
     local WatermarkText = tostring(cfg.Watermark or "DYNEX Z")
-    local ModelId = cfg.ModelId or 16221969454
+    local ModelId = cfg.ModelId or 4666367835
     local WinSize = cfg.Size or UDim2.new(0, 720, 0, 460)
     local MinimizeKey = cfg.MinimizeKey or Enum.KeyCode.RightControl
     local ConfigFolder = tostring(cfg.ConfigFolder or "DynexAmberConfigs")
@@ -423,14 +422,24 @@ function DynexAmber:CreateWindow(cfg)
     local VCam = Create("Camera", {FieldOfView = 36, Parent = Viewport})
     Viewport.CurrentCamera = VCam
     local camDist = 14
-    task.spawn(function()
-        local _, autoDist = LoadSportsCar3D(WorldModel, ModelId)
-        if autoDist then camDist = autoDist end
-    end)
     local camAngle = math.rad(35)
     local camPitch = math.rad(14)
     local dragging3D = false
     local lastMouseX = 0
+    local function UpdateCamera3D()
+        local x = math.sin(camAngle) * math.cos(camPitch) * camDist
+        local y = math.sin(camPitch) * camDist
+        local z = math.cos(camAngle) * math.cos(camPitch) * camDist
+        VCam.CFrame = CFrame.lookAt(Vector3.new(x, y, z), Vector3.zero)
+    end
+    UpdateCamera3D()
+    task.spawn(function()
+        local _, autoDist = LoadSportsCar3D(WorldModel, ModelId)
+        if autoDist then
+            camDist = autoDist
+            UpdateCamera3D()
+        end
+    end)
     Viewport.InputBegan:Connect(function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
             dragging3D = true
@@ -443,20 +452,11 @@ function DynexAmber:CreateWindow(cfg)
         end
     end)
     UserInputService.InputChanged:Connect(function(inp)
-        if dragging3D and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+        if dragging3D and HomeView.Visible and not Window._minimized and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
             local dx = inp.Position.X - lastMouseX
             lastMouseX = inp.Position.X
             camAngle -= dx * 0.012
-        end
-    end)
-    RunService.RenderStepped:Connect(function(dt)
-        if not ScreenGui.Parent then return end
-        if HomeView.Visible and not Window._minimized then
-            if not dragging3D then camAngle += dt * 0.4 end
-            local x = math.sin(camAngle) * math.cos(camPitch) * camDist
-            local y = math.sin(camPitch) * camDist
-            local z = math.cos(camAngle) * math.cos(camPitch) * camDist
-            VCam.CFrame = CFrame.lookAt(Vector3.new(x, y, z), Vector3.zero)
+            UpdateCamera3D()
         end
     end)
     Create("TextLabel", {
@@ -577,7 +577,7 @@ function DynexAmber:CreateWindow(cfg)
         Position = UDim2.new(0, 18, 0, 50),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium,
-        Text = string.format("Người chơi: @%s\nPlace ID: %d\nModel 3D ID: %s\nPhím ẩn/hiện menu: %s\nKéo chuột trực tiếp lên xe 3D ở Trang Chủ để xoay góc nhìn.", LocalPlayer.Name, game.PlaceId, tostring(ModelId), MinimizeKey.Name),
+        Text = string.format("Người chơi: @%s\nPlace ID: %d\nModel 3D ID: %s\nPhím ẩn/hiện menu: %s\nVuốt hoặc kéo chuột trên xe 3D ở Trang Chủ để xoay góc nhìn.", LocalPlayer.Name, game.PlaceId, tostring(ModelId), MinimizeKey.Name),
         TextSize = 12,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
