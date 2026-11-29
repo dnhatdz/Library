@@ -513,9 +513,9 @@ function DynexHub:CreateWindow(cfg)
     local ConfigFolder = tostring(cfg.ConfigFolder or "DynexHubConfigs")
     local LogoSource = cfg.Logo or ""
     local WebsiteUrl = tostring(cfg.Website or "https://dynexprotector.vercel.app/")
-    local DevName = tostring(cfg.DevName or "Đức Nhật")
-    local DevRole = tostring(cfg.DevRole or "DEV  •  Dynex Hub  •  Best Script Roblox 2026")
-    local BioContent = tostring(cfg.Bio or "DEV: Đức Nhật — Best Script Roblox 2026.\nDynex Hub sinh ra để cày thực chiến: tốc độ xử lý siêu mượt, giao diện Liquid Glass sắc nét, tối ưu FPS không tụt khung hình. Hỗ trợ chuyên sâu Blox Fruit, Heavyweight Fishing — bật lên là càn quét server!")
+    local DevName = tostring(cfg.DevName or "DYNEX HUB")
+    local DevRole = tostring(cfg.DevRole or "Dynex Hub  •  Best Script Roblox 2026")
+    local BioContent = tostring(cfg.Bio or "DEV: Đức Nhật — Best Script Roblox 2026.\nDynex Hub sinh ra để giúp bạn cày game dễ dàng hơn: tốc độ xử lý siêu mượt, giao diện Liquid Glass sắc nét, tối ưu FPS không tụt khung hình. Hỗ trợ chuyên sâu Blox Fruit, Heavyweight Fishing — bật lên là càn quét server!")
     local SupportedGames = cfg.Games or {"Blox Fruit", "Heavyweight Fishing", "More Soon..."}
     local MobileBubbleEnabled = cfg.MobileBubble ~= false
     local BubbleAlwaysVisible = cfg.BubbleAlwaysVisible
