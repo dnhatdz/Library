@@ -265,11 +265,13 @@ local function ApplyLiquidGlass(frame, radius, strokeColor, strokeTrans)
     return corner, stroke
 end
 
-local function MakeDraggable(handle, target, scaleObj)
+local function MakeDraggable(handle, target, scaleObj, connectFn)
+    local bind = connectFn or function(sig, fn) return sig:Connect(fn) end
     local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
-    handle.InputBegan:Connect(function(inp)
+    bind(handle.InputBegan, function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
             dragging = true
+            dragInput = inp
             dragStart = inp.Position
             startPos = target.Position
             inp.Changed:Connect(function()
@@ -277,13 +279,13 @@ local function MakeDraggable(handle, target, scaleObj)
             end)
         end
     end)
-    handle.InputChanged:Connect(function(inp)
+    bind(handle.InputChanged, function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
             dragInput = inp
         end
     end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if inp == dragInput and dragging then
+    bind(UserInputService.InputChanged, function(inp)
+        if dragging and (inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
             local delta = inp.Position - dragStart
             local s = (scaleObj and scaleObj.Scale) or 1
             Tween(target, 0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, {
@@ -515,6 +517,11 @@ function DynexHub:CreateWindow(cfg)
     local DevRole = tostring(cfg.DevRole or "DEV  •  Dynex Hub  •  Best Script Roblox 2026")
     local BioContent = tostring(cfg.Bio or "DEV: Đức Nhật — Best Script Roblox 2026.\nDynex Hub sinh ra để cày thực chiến: tốc độ xử lý siêu mượt, giao diện Liquid Glass sắc nét, tối ưu FPS không tụt khung hình. Hỗ trợ chuyên sâu Blox Fruit, Heavyweight Fishing — bật lên là càn quét server!")
     local SupportedGames = cfg.Games or {"Blox Fruit", "Heavyweight Fishing", "More Soon..."}
+    local MobileBubbleEnabled = cfg.MobileBubble ~= false
+    local BubbleAlwaysVisible = cfg.BubbleAlwaysVisible
+    if BubbleAlwaysVisible == nil then BubbleAlwaysVisible = UserInputService.TouchEnabled end
+    local BubbleSize = math.clamp(tonumber(cfg.BubbleSize) or 52, 38, 80)
+    local BubbleInitPos = cfg.BubblePosition or UDim2.new(0, 18, 0.5, -math.floor(BubbleSize / 2))
     local parentGui = (gethui and gethui()) or CoreGui
 
     pcall(function()
@@ -529,6 +536,19 @@ function DynexHub:CreateWindow(cfg)
     if not pcall(function() ScreenGui.Parent = parentGui end) then
         ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
     end
+
+    local connections = {}
+    local function Connect(sig, fn)
+        local conn = sig:Connect(fn)
+        table.insert(connections, conn)
+        return conn
+    end
+    ScreenGui.Destroying:Connect(function()
+        for _, conn in ipairs(connections) do
+            if conn and conn.Connected then conn:Disconnect() end
+        end
+        table.clear(connections)
+    end)
 
     local Window = {
         _themeName = startThemeName,
@@ -602,6 +622,7 @@ function DynexHub:CreateWindow(cfg)
     local MainStroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1.4, Transparency = 0.25, Parent = MainFrame})
     local WindowScale = Create("UIScale", {Scale = 1, Parent = MainFrame})
     local targetScale = 1
+    local onViewportResize = nil
 
     local function UpdateResponsiveScale()
         local cam = workspace.CurrentCamera
@@ -612,9 +633,10 @@ function DynexHub:CreateWindow(cfg)
         local scaleY = (vp.Y * 0.84) / WinSize.Y.Offset
         targetScale = math.clamp(math.min(scaleX, scaleY), 0.45, 1)
         if MainFrame.Visible then WindowScale.Scale = targetScale end
+        if onViewportResize then onViewportResize(vp) end
     end
     if workspace.CurrentCamera then
-        workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateResponsiveScale)
+        Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), UpdateResponsiveScale)
         UpdateResponsiveScale()
     end
 
@@ -663,7 +685,7 @@ function DynexHub:CreateWindow(cfg)
     end)
 
     local Topbar = Create("Frame", {Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, ZIndex = 5, Parent = MainFrame})
-    MakeDraggable(Topbar, MainFrame, WindowScale)
+    MakeDraggable(Topbar, MainFrame, WindowScale, Connect)
 
     local LogoBadge = Create("Frame", {
         Size = UDim2.new(0, 36, 0, 36), Position = UDim2.new(0, 20, 0.5, -18),
@@ -1616,13 +1638,150 @@ function DynexHub:CreateWindow(cfg)
     end
     SearchInput:GetPropertyChangedSignal("Text"):Connect(ApplySearchFilter)
 
-    local function ToggleUI()
-        Window._minimized = not Window._minimized
-        MainFrame.Visible = not Window._minimized
+    -- MOBILE / FLOATING TOGGLE BUBBLE
+    local ToggleBubble = Create("TextButton", {
+        Name = "MobileToggleBubble",
+        Size = UDim2.fromOffset(BubbleSize, BubbleSize),
+        Position = BubbleInitPos,
+        BackgroundColor3 = Window._theme.Card,
+        Text = "",
+        AutoButtonColor = false,
+        Visible = MobileBubbleEnabled and BubbleAlwaysVisible,
+        ZIndex = 40,
+        Parent = ScreenGui
+    })
+    local _, BubbleStroke = ApplyLiquidGlass(ToggleBubble, math.floor(BubbleSize / 2), Window._theme.Accent, 0.2)
+    local BubbleScale = Create("UIScale", {Scale = 1, Parent = ToggleBubble})
+    local BubbleIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = LogoSource ~= "" and UDim2.new(0.68, 0, 0.68, 0) or UDim2.new(0, math.floor(BubbleSize * 0.44), 0, math.floor(BubbleSize * 0.44)),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundTransparency = 1,
+        ImageColor3 = LogoSource ~= "" and Color3.fromRGB(255, 255, 255) or Window._theme.Accent,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 42,
+        Parent = ToggleBubble
+    })
+    ApplyCustomLogo(BubbleIcon, LogoSource, "sparkles")
+
+    local BubbleDot = Create("Frame", {
+        AnchorPoint = Vector2.new(1, 1),
+        Size = UDim2.fromOffset(11, 11),
+        Position = UDim2.new(1, -2, 1, -2),
+        BackgroundColor3 = StatusColors.Mint,
+        ZIndex = 43,
+        Parent = ToggleBubble
+    }, {
+        Create("UICorner", {CornerRadius = UDim.new(1, 0)})
+    })
+    local BubbleDotStroke = Create("UIStroke", {Color = Window._theme.Bg, Thickness = 2, Parent = BubbleDot})
+
+    local function ClampBubblePosition()
+        local cam = workspace.CurrentCamera
+        if not cam or not ToggleBubble.Parent then return end
+        local vp = cam.ViewportSize
+        if vp.X <= 0 or vp.Y <= 0 then return end
+        local abs = ToggleBubble.AbsolutePosition
+        local maxX = math.max(8, vp.X - BubbleSize - 8)
+        local maxY = math.max(8, vp.Y - BubbleSize - 8)
+        ToggleBubble.Position = UDim2.fromOffset(math.clamp(abs.X, 8, maxX), math.clamp(abs.Y, 8, maxY))
     end
+
+    local function UpdateBubbleState()
+        if not ToggleBubble or not ToggleBubble.Parent then return end
+        ToggleBubble.Visible = MobileBubbleEnabled and (BubbleAlwaysVisible or Window._minimized)
+        local th = Window._theme
+        Tween(BubbleDot, 0.2, nil, nil, {BackgroundColor3 = Window._minimized and th.SubText or StatusColors.Mint})
+        Tween(BubbleStroke, 0.2, nil, nil, {Color = Window._minimized and th.Stroke or th.Accent})
+    end
+
+    local toggleToken = 0
+    local function SetMinimized(minimized)
+        minimized = (minimized == true)
+        if Window._minimized == minimized then return end
+        Window._minimized = minimized
+        toggleToken += 1
+        local myTok = toggleToken
+        if minimized then
+            Tween(WindowScale, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In, {Scale = targetScale * 0.9})
+            task.delay(0.18, function()
+                if toggleToken == myTok and MainFrame.Parent then
+                    MainFrame.Visible = false
+                end
+            end)
+            UpdateBubbleState()
+            if ToggleBubble.Visible then
+                BubbleScale.Scale = 1.15
+                Tween(BubbleScale, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
+            end
+        else
+            WindowScale.Scale = targetScale * 0.9
+            MainFrame.Visible = true
+            Tween(WindowScale, 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = targetScale})
+            UpdateBubbleState()
+        end
+    end
+
+    local function ToggleUI()
+        SetMinimized(not Window._minimized)
+    end
+
+    function Window:Toggle()
+        ToggleUI()
+    end
+
+    function Window:SetMinimized(state)
+        SetMinimized(state)
+    end
+
+    function Window:Destroy()
+        if ScreenGui and ScreenGui.Parent then
+            ScreenGui:Destroy()
+        end
+    end
+
+    do
+        local bDragging, bDragInput, bDragStart, bStartAbs, bMoved = false, nil, nil, nil, false
+        Connect(ToggleBubble.InputBegan, function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                bDragging = true
+                bDragInput = inp
+                bDragStart = inp.Position
+                bStartAbs = ToggleBubble.AbsolutePosition
+                bMoved = false
+                Tween(BubbleScale, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Scale = 0.9})
+            end
+        end)
+        Connect(UserInputService.InputChanged, function(inp)
+            if bDragging and (inp == bDragInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
+                local delta = inp.Position - bDragStart
+                if delta.Magnitude >= 8 then bMoved = true end
+                if bMoved then
+                    local cam = workspace.CurrentCamera
+                    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+                    local maxX = math.max(8, vp.X - BubbleSize - 8)
+                    local maxY = math.max(8, vp.Y - BubbleSize - 8)
+                    local nx = math.clamp(bStartAbs.X + delta.X, 8, maxX)
+                    local ny = math.clamp(bStartAbs.Y + delta.Y, 8, maxY)
+                    ToggleBubble.Position = UDim2.fromOffset(nx, ny)
+                end
+            end
+        end)
+        Connect(UserInputService.InputEnded, function(inp)
+            if bDragging and (inp == bDragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                bDragging = false
+                bDragInput = nil
+                Tween(BubbleScale, 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
+                if not bMoved then
+                    ToggleUI()
+                end
+            end
+        end)
+    end
+
     CloseBtn.MouseButton1Click:Connect(ToggleUI)
 
-    UserInputService.InputBegan:Connect(function(inp, gpe)
+    Connect(UserInputService.InputBegan, function(inp, gpe)
         if not gpe and not UserInputService:GetFocusedTextBox() then
             if inp.KeyCode == MinimizeKey then
                 ToggleUI()
@@ -1640,6 +1799,11 @@ function DynexHub:CreateWindow(cfg)
     end)
 
     Window:OnThemeChange(function(th, tName)
+        Tween(ToggleBubble, 0.25, nil, nil, {BackgroundColor3 = th.Card})
+        Tween(BubbleStroke, 0.25, nil, nil, {Color = Window._minimized and th.Stroke or th.Accent})
+        if LogoSource == "" then BubbleIcon.ImageColor3 = th.Accent end
+        BubbleDotStroke.Color = th.Bg
+        BubbleDot.BackgroundColor3 = Window._minimized and th.SubText or StatusColors.Mint
         Tween(MainFrame, 0.25, nil, nil, {BackgroundColor3 = th.Bg})
         Tween(MainStroke, 0.25, nil, nil, {Color = th.Stroke})
         Tween(LogoStroke, 0.25, nil, nil, {Color = th.Accent})
@@ -1737,6 +1901,14 @@ function DynexHub:CreateWindow(cfg)
         AnchorPoint = Vector2.new(1, 1), Size = UDim2.new(0, 310, 0, 76),
         Position = UDim2.new(1, -18, 1, -18), BackgroundTransparency = 1, ZIndex = 20, Parent = ScreenGui
     })
+    local NotifyScale = Create("UIScale", {Scale = 1, Parent = NotifyRegion})
+    onViewportResize = function(vp)
+        ClampBubblePosition()
+        NotifyScale.Scale = (vp.X < 460) and math.clamp((vp.X - 36) / 310, 0.72, 1) or 1
+    end
+    if workspace.CurrentCamera then
+        onViewportResize(workspace.CurrentCamera.ViewportSize)
+    end
     local toasts, stackOpen, stackPaused = {}, false, false
     local TOAST_H, TOAST_GAP, MAX_TOASTS = 56, 8, 3
 
@@ -1772,6 +1944,12 @@ function DynexHub:CreateWindow(cfg)
         if t.gone then return end
         t.gone = true
         if t.barTween then t.barTween:Cancel() end
+        if t.conns then
+            for _, c in ipairs(t.conns) do
+                if c and c.Connected then c:Disconnect() end
+            end
+            table.clear(t.conns)
+        end
         LayoutToasts()
         if dir then
             Tween(t.card, 0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
@@ -1886,7 +2064,7 @@ function DynexHub:CreateWindow(cfg)
         local t = {
             card = Card, scale = CardScale, okBadge = OkBadge, titleLbl = TitleLbl,
             descLbl = DescLbl, closeBtn = XBtn, bar = Bar, left = dur,
-            gone = false, dragging = false, dx = 0
+            gone = false, dragging = false, dx = 0, conns = {}
         }
         XBtn.MouseButton1Click:Connect(function() DismissToast(t, nil) end)
         local startX = 0
@@ -1896,19 +2074,19 @@ function DynexHub:CreateWindow(cfg)
                 t.dragging, startX, t.dx = true, inp.Position.X, 0
             end
         end)
-        UserInputService.InputChanged:Connect(function(inp)
+        table.insert(t.conns, Connect(UserInputService.InputChanged, function(inp)
             if t.dragging and not t.gone and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
                 t.dx = inp.Position.X - startX
                 Card.Position = UDim2.new(0.5, t.dx, 1, t.targetY or 0)
                 Card.BackgroundTransparency = math.clamp(math.abs(t.dx) / 300, 0, 0.65)
             end
-        end)
-        UserInputService.InputEnded:Connect(function(inp)
+        end))
+        table.insert(t.conns, Connect(UserInputService.InputEnded, function(inp)
             if t.dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
                 t.dragging = false
                 if math.abs(t.dx) > 75 then DismissToast(t, t.dx > 0 and 1 or -1) else LayoutToasts() end
             end
-        end)
+        end))
         table.insert(toasts, t)
         local liveCount, oldest = 0, nil
         for _, item in ipairs(toasts) do
@@ -2073,9 +2251,10 @@ function DynexHub:CreateWindow(cfg)
             local state = tgCfg.Default == true
             local cb = tgCfg.Callback or function() end
             if flag then Window._flags[flag] = state end
-            local Card = Create("Frame", {
+            local Card = Create("TextButton", {
                 Size = UDim2.new(1, 0, 0, tDesc ~= "" and 52 or 44),
-                BackgroundColor3 = Window._theme.Card, LayoutOrder = self._order, Parent = Page
+                BackgroundColor3 = Window._theme.Card, Text = "", AutoButtonColor = false,
+                LayoutOrder = self._order, Parent = Page
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 10)})})
             local Stroke = Create("UIStroke", {Color = Window._theme.Stroke, Thickness = 1, Transparency = 0.35, Parent = Card})
             Card:SetAttribute("SearchKey", tTitle .. " " .. tDesc)
@@ -2119,6 +2298,7 @@ function DynexHub:CreateWindow(cfg)
                 task.spawn(cb, state)
             end
             if flag then Window._flagSetters[flag] = function(v) Ctrl:SetValue(v) end end
+            Card.MouseButton1Click:Connect(function() Ctrl:SetValue(not state) end)
             Box.MouseButton1Click:Connect(function() Ctrl:SetValue(not state) end)
             Window:OnThemeChange(function(th)
                 Card.BackgroundColor3 = th.Card; Stroke.Color = th.Stroke; TLbl.TextColor3 = th.Text
@@ -2136,6 +2316,8 @@ function DynexHub:CreateWindow(cfg)
             local flag = sCfg.Flag
             local minV = tonumber(sCfg.Min) or 0
             local maxV = tonumber(sCfg.Max) or 100
+            local step = tonumber(sCfg.Increment or sCfg.Step) or 1
+            if step <= 0 then step = 1 end
             local curV = math.clamp(tonumber(sCfg.Default) or minV, minV, maxV)
             local suffix = tostring(sCfg.Suffix or "")
             local cb = sCfg.Callback or function() end
@@ -2165,7 +2347,7 @@ function DynexHub:CreateWindow(cfg)
             local _, RailStroke = ApplyLiquidGlass(Rail, 5, Window._theme.AccentLight, 0.55)
 
             local Fill = Create("Frame", {
-                Size = UDim2.new((curV - minV) / math.max(1, maxV - minV), 0, 1, 0),
+                Size = UDim2.new((curV - minV) / math.max(0.0001, maxV - minV), 0, 1, 0),
                 BackgroundColor3 = Window._theme.Accent, ZIndex = 2, Parent = Rail
             }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
             local FillGrad = Create("UIGradient", {Color = ColorSequence.new(Window._theme.Accent, Window._theme.AccentLight), Parent = Fill})
@@ -2177,13 +2359,20 @@ function DynexHub:CreateWindow(cfg)
             })
             local _, KnobStroke = ApplyLiquidGlass(Knob, 10, Window._theme.Accent, 0.15)
 
-            local dragging = false
+            local dragging, dragInput = false, nil
             local function SetVal(v)
-                curV = math.clamp(math.floor(tonumber(v) or minV + 0.5), minV, maxV)
+                local num = tonumber(v) or minV
+                local snapped = math.floor((num - minV) / step + 0.5) * step + minV
+                if step < 1 then
+                    local decimals = math.max(0, math.ceil(-math.log10(step)))
+                    local mult = 10 ^ decimals
+                    snapped = math.floor(snapped * mult + 0.5) / mult
+                end
+                curV = math.clamp(snapped, minV, maxV)
                 if flag then Window._flags[flag] = curV end
                 ValBadge.Text = tostring(curV) .. suffix
                 Tween(Fill, 0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, {
-                    Size = UDim2.new((curV - minV) / math.max(1, maxV - minV), 0, 1, 0)
+                    Size = UDim2.new((curV - minV) / math.max(0.0001, maxV - minV), 0, 1, 0)
                 })
                 task.spawn(cb, curV)
             end
@@ -2197,18 +2386,20 @@ function DynexHub:CreateWindow(cfg)
             Rail.InputBegan:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                     dragging = true
+                    dragInput = inp
                     Tween(Knob, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {Size = UDim2.new(0, 32, 0, 14)})
                     UpdateInput(inp)
                 end
             end)
-            UserInputService.InputEnded:Connect(function(inp)
-                if dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+            Connect(UserInputService.InputEnded, function(inp)
+                if dragging and (inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
                     dragging = false
+                    dragInput = nil
                     Tween(Knob, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {Size = UDim2.new(0, 16, 0, 16)})
                 end
             end)
-            UserInputService.InputChanged:Connect(function(inp)
-                if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+            Connect(UserInputService.InputChanged, function(inp)
+                if dragging and (inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
                     UpdateInput(inp)
                 end
             end)
@@ -2316,11 +2507,37 @@ function DynexHub:CreateWindow(cfg)
                 SelLbl.TextColor3 = th.Accent; Chev.ImageColor3 = th.SubText; List.ScrollBarImageColor3 = th.Accent
                 Rebuild()
             end)
+            local function SetDropdownValue(val)
+                if isMulti then
+                    selected = {}
+                    if type(val) == "table" then
+                        for k, v in pairs(val) do
+                            if type(k) == "number" then selected[tostring(v)] = true
+                            elseif v then selected[tostring(k)] = true end
+                        end
+                    end
+                    local out = {}; for k, v in pairs(selected) do if v then table.insert(out, k) end end
+                    if flag then Window._flags[flag] = out end
+                    UpdateText(); Rebuild()
+                    task.spawn(cb, out)
+                else
+                    selected = tostring(val or "")
+                    if flag then Window._flags[flag] = selected end
+                    UpdateText(); Rebuild()
+                    task.spawn(cb, selected)
+                end
+            end
+            if flag then Window._flagSetters[flag] = SetDropdownValue end
+
             return {
+                SetValue = function(_, val) SetDropdownValue(val) end,
                 Refresh = function(_, newOpts, newDef)
                     opts = newOpts or {}
-                    if newDef ~= nil then selected = newDef end
-                    UpdateText(); Rebuild()
+                    if newDef ~= nil then
+                        SetDropdownValue(newDef)
+                    else
+                        UpdateText(); Rebuild()
+                    end
                 end
             }
         end
@@ -2331,7 +2548,10 @@ function DynexHub:CreateWindow(cfg)
             tbCfg = tbCfg or {}
             self._order += 1
             local tTitle = tostring(tbCfg.Title or "Input")
+            local flag = tbCfg.Flag
             local cb = tbCfg.Callback or function() end
+            local defText = tostring(tbCfg.Default or "")
+            if flag then Window._flags[flag] = defText end
             local Card = Create("Frame", {
                 Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = Window._theme.Card, LayoutOrder = self._order, Parent = Page
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 10)})})
@@ -2346,14 +2566,25 @@ function DynexHub:CreateWindow(cfg)
                 Size = UDim2.new(0.46, -14, 0, 26), Position = UDim2.new(0.54, 0, 0.5, -13),
                 BackgroundColor3 = Window._theme.Input, FontFace = FontRegular,
                 PlaceholderText = tostring(tbCfg.Placeholder or "Type here..."),
-                PlaceholderColor3 = Window._theme.SubText, Text = tostring(tbCfg.Default or ""),
+                PlaceholderColor3 = Window._theme.SubText, Text = defText,
                 TextSize = 11, TextColor3 = Window._theme.Text, ClearTextOnFocus = false, Parent = Card
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
-            Box.FocusLost:Connect(function() task.spawn(cb, Box.Text) end)
+            local function SetText(v)
+                local str = tostring(v or "")
+                Box.Text = str
+                if flag then Window._flags[flag] = str end
+                task.spawn(cb, str)
+            end
+            if flag then Window._flagSetters[flag] = SetText end
+            Box.FocusLost:Connect(function()
+                if flag then Window._flags[flag] = Box.Text end
+                task.spawn(cb, Box.Text)
+            end)
             Window:OnThemeChange(function(th)
                 Card.BackgroundColor3 = th.Card; Stroke.Color = th.Stroke; TLbl.TextColor3 = th.Text
                 Box.BackgroundColor3 = th.Input; Box.TextColor3 = th.Text; Box.PlaceholderColor3 = th.SubText
             end)
+            return {SetValue = function(_, v) SetText(v) end}
         end
 
         function TabObj:AddKeybind(kCfg)
@@ -2382,7 +2613,7 @@ function DynexHub:CreateWindow(cfg)
             local entry = {Key = curKey, Trigger = function() if not listening then cb(curKey) end end}
             table.insert(Window._keybinds, entry)
             KBtn.MouseButton1Click:Connect(function() listening = true; KBtn.Text = "[Press...]" end)
-            UserInputService.InputBegan:Connect(function(inp)
+            Connect(UserInputService.InputBegan, function(inp)
                 if listening and inp.UserInputType == Enum.UserInputType.Keyboard then
                     curKey = inp.KeyCode; entry.Key = curKey; KBtn.Text = "[" .. curKey.Name .. "]"
                     task.wait(0.05); listening = false
@@ -2435,11 +2666,30 @@ function DynexHub:CreateWindow(cfg)
                 exp = not exp
                 Tween(Card, 0.22, nil, nil, {Size = UDim2.new(1, 0, 0, exp and 76 or 42)})
             end)
-            Hue.MouseButton1Down:Connect(function(x)
-                h = math.clamp((x - Hue.AbsolutePosition.X) / math.max(1, Hue.AbsoluteSize.X), 0, 1)
+            local hueDragging, hueInput = false, nil
+            local function UpdateHue(inp)
+                h = math.clamp((inp.Position.X - Hue.AbsolutePosition.X) / math.max(1, Hue.AbsoluteSize.X), 0, 1)
                 col = Color3.fromHSV(h, s, v)
                 Sw.BackgroundColor3 = col
                 task.spawn(cb, col)
+            end
+            Hue.InputBegan:Connect(function(inp)
+                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                    hueDragging = true
+                    hueInput = inp
+                    UpdateHue(inp)
+                end
+            end)
+            Connect(UserInputService.InputChanged, function(inp)
+                if hueDragging and (inp == hueInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
+                    UpdateHue(inp)
+                end
+            end)
+            Connect(UserInputService.InputEnded, function(inp)
+                if hueDragging and (inp == hueInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                    hueDragging = false
+                    hueInput = nil
+                end
             end)
             Window:OnThemeChange(function(th)
                 Card.BackgroundColor3 = th.Card; Stroke.Color = th.Stroke; TLbl.TextColor3 = th.Text
