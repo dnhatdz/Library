@@ -22,6 +22,7 @@ local FallbackLucide = {
     ["search"] = "rbxassetid://10734943674",
     ["check"] = "rbxassetid://10709790644",
     ["chevron-down"] = "rbxassetid://10709790948",
+    ["chevron-left"] = "rbxassetid://10709791281",
     ["chevron-right"] = "rbxassetid://10709791437",
     ["sparkles"] = "rbxassetid://10734966248",
     ["zap"] = "rbxassetid://10747384394",
@@ -41,6 +42,7 @@ local Theme = {
     Accent = Color3.fromRGB(234, 88, 12),
     AccentDark = Color3.fromRGB(92, 34, 8),
     AccentSecondary = Color3.fromRGB(249, 115, 22),
+    Mint = Color3.fromRGB(34, 197, 94),
     Text = Color3.fromRGB(245, 242, 240),
     SubText = Color3.fromRGB(163, 150, 145),
     Stroke = Color3.fromRGB(78, 46, 32)
@@ -82,7 +84,7 @@ local function ApplyIcon(imageLabel, iconName)
     imageLabel.Image = FallbackLucide[cleanName] or FallbackLucide["sparkles"]
 end
 local function Tween(obj, time, style, dir, props)
-    if not obj then return end
+    if not obj then return nil end
     local t = TweenService:Create(obj, TweenInfo.new(time or 0.24, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out), props)
     t:Play()
     return t
@@ -133,7 +135,7 @@ local function LoadSportsCar3D(worldModel)
         return game:GetObjects("rbxassetid://" .. tostring(FIXED_MODEL_ID))
     end)
     if not ok or not objs or not objs[1] then
-        return nil, 12
+        return nil, 9
     end
     local container = Instance.new("Model")
     container.Name = "DynexCar3D"
@@ -148,9 +150,9 @@ local function LoadSportsCar3D(worldModel)
     end
     container.Parent = worldModel
     local cf, size = container:GetBoundingBox()
-    container:PivotTo(container:GetPivot() - cf.Position)
+    container:PivotTo((container:GetPivot() - cf.Position) * CFrame.Angles(0, math.pi, 0))
     local maxAxis = math.max(size.X, size.Y, size.Z)
-    return container, math.max(6, maxAxis * 1.35)
+    return container, math.max(4.5, maxAxis * 0.9)
 end
 local DynexAmber = {}
 DynexAmber.__index = DynexAmber
@@ -173,6 +175,7 @@ function DynexAmber:CreateWindow()
         _activeTab = nil,
         _activeView = "Home",
         _minimized = false,
+        _railMode = false,
         _flags = {},
         _flagSetters = {},
         _keybinds = {}
@@ -327,7 +330,7 @@ function DynexAmber:CreateWindow()
         for _, def in ipairs(navDefs) do
             local btn = NavButtons[def.Id]
             if def.Id == viewId then
-                Tween(PillHighlight, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Position = UDim2.new(0, def.X, 0, 2)})
+                Tween(PillHighlight, 0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Position = UDim2.new(0, def.X, 0, 2)})
                 Tween(btn, 0.2, nil, nil, {TextColor3 = Color3.fromRGB(255, 255, 255)})
             else
                 Tween(btn, 0.2, nil, nil, {TextColor3 = Theme.SubText})
@@ -407,8 +410,8 @@ function DynexAmber:CreateWindow()
         Parent = HomeView
     })
     local Viewport = Create("ViewportFrame", {
-        Size = UDim2.new(1, -40, 0, 220),
-        Position = UDim2.new(0, 20, 0, 62),
+        Size = UDim2.new(1, -24, 0, 240),
+        Position = UDim2.new(0, 12, 0, 52),
         BackgroundTransparency = 1,
         Ambient = Color3.fromRGB(185, 175, 165),
         LightColor = Color3.fromRGB(255, 230, 210),
@@ -417,11 +420,11 @@ function DynexAmber:CreateWindow()
         Parent = HomeView
     })
     local WorldModel = Create("WorldModel", {Parent = Viewport})
-    local VCam = Create("Camera", {FieldOfView = 36, Parent = Viewport})
+    local VCam = Create("Camera", {FieldOfView = 28, Parent = Viewport})
     Viewport.CurrentCamera = VCam
-    local camDist = 14
+    local camDist = 9.5
     local camAngle = math.rad(35)
-    local camPitch = math.rad(14)
+    local camPitch = math.rad(12)
     local dragging3D = false
     local lastMouseX = 0
     local function UpdateCamera3D()
@@ -486,35 +489,70 @@ function DynexAmber:CreateWindow()
         Size = UDim2.new(0, 168, 1, -24),
         Position = UDim2.new(0, 18, 0, 8),
         BackgroundColor3 = Theme.Sidebar,
+        ClipsDescendants = false,
+        ZIndex = 4,
         Parent = PagesView
     }, {
-        Create("UICorner", {CornerRadius = UDim.new(0, 12)}),
+        Create("UICorner", {CornerRadius = UDim.new(0, 14)}),
         Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = 0.45})
     })
-    local ActiveIndicator = Create("Frame", {
-        Size = UDim2.new(0, 4, 0, 20),
-        Position = UDim2.new(0, 5, 0, 18),
-        BackgroundColor3 = Theme.Accent,
-        ZIndex = 4,
+    local CollapseBtn = Create("TextButton", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(1, 0, 0, 16),
+        BackgroundColor3 = Theme.Card,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 8,
         Parent = Sidebar
     }, {
-        Create("UICorner", {CornerRadius = UDim.new(1, 0)})
+        Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+        Create("UIStroke", {Color = Theme.Stroke, Thickness = 1.2, Transparency = 0.3})
     })
+    local CollapseIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.new(0, 12, 0, 12),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Text,
+        ZIndex = 9,
+        Parent = CollapseBtn
+    })
+    ApplyIcon(CollapseIcon, "chevron-left")
     local TabScroll = Create("ScrollingFrame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 0,
+        ClipsDescendants = true,
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         Parent = Sidebar
+    })
+    local ActivePill = Create("Frame", {
+        Size = UDim2.new(1, -16, 0, 38),
+        Position = UDim2.new(0, 8, 0, 10),
+        BackgroundColor3 = Theme.AccentDark,
+        BackgroundTransparency = 0.35,
+        ZIndex = 1,
+        Parent = TabScroll
+    }, {
+        Create("UICorner", {CornerRadius = UDim.new(0, 10)}),
+        Create("UIStroke", {Color = Theme.Accent, Thickness = 1, Transparency = 0.55})
+    })
+    local TabList = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+        Parent = TabScroll
     }, {
         Create("UIListLayout", {Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}),
         Create("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10)})
     })
     local SearchBar = Create("Frame", {
-        Size = UDim2.new(1, -214, 0, 32),
-        Position = UDim2.new(0, 198, 0, 8),
+        Size = UDim2.new(1, -220, 0, 32),
+        Position = UDim2.new(0, 204, 0, 8),
         BackgroundColor3 = Theme.Input,
         Parent = PagesView
     }, {
@@ -544,12 +582,38 @@ function DynexAmber:CreateWindow()
         Parent = SearchBar
     })
     local PageHolder = Create("Frame", {
-        Size = UDim2.new(1, -214, 1, -64),
-        Position = UDim2.new(0, 198, 0, 48),
+        Size = UDim2.new(1, -220, 1, -64),
+        Position = UDim2.new(0, 204, 0, 48),
         BackgroundTransparency = 1,
         ClipsDescendants = true,
         Parent = PagesView
     })
+    CollapseBtn.MouseEnter:Connect(function()
+        Tween(CollapseBtn, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 27, 0, 27)})
+    end)
+    CollapseBtn.MouseLeave:Connect(function()
+        Tween(CollapseBtn, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 24, 0, 24)})
+    end)
+    CollapseBtn.MouseButton1Click:Connect(function()
+        Window._railMode = not Window._railMode
+        local rail = Window._railMode
+        Tween(Sidebar, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, rail and 58 or 168, 1, -24)})
+        Tween(CollapseIcon, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Rotation = rail and 180 or 0})
+        Tween(SearchBar, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+            Position = UDim2.new(0, rail and 94 or 204, 0, 8),
+            Size = UDim2.new(1, rail and -110 or -220, 0, 32)
+        })
+        Tween(PageHolder, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+            Position = UDim2.new(0, rail and 94 or 204, 0, 48),
+            Size = UDim2.new(1, rail and -110 or -220, 1, -64)
+        })
+        for _, tab in ipairs(Window._tabs) do
+            Tween(tab._lbl, rail and 0.16 or 0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
+                TextTransparency = rail and 1 or 0,
+                Position = UDim2.new(0, rail and 24 or 34, 0, 0)
+            })
+        end
+    end)
     local AboutCard = Create("Frame", {
         Size = UDim2.new(1, -48, 0, 150),
         Position = UDim2.new(0, 24, 0, 16),
@@ -623,63 +687,243 @@ function DynexAmber:CreateWindow()
             end
         end
     end)
-    local NotifyHolder = Create("Frame", {
+    local NotifyRegion = Create("Frame", {
         AnchorPoint = Vector2.new(1, 1),
-        Size = UDim2.new(0, 275, 1, -24),
-        Position = UDim2.new(1, -14, 1, -14),
+        Size = UDim2.new(0, 310, 0, 76),
+        Position = UDim2.new(1, -18, 1, -18),
         BackgroundTransparency = 1,
+        ZIndex = 20,
         Parent = ScreenGui
-    }, {
-        Create("UIListLayout", {Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Bottom})
     })
+    local toasts = {}
+    local stackOpen = false
+    local stackPaused = false
+    local TOAST_H = 56
+    local TOAST_GAP = 8
+    local MAX_TOASTS = 3
+    local function LayoutToasts()
+        local live = {}
+        for _, t in ipairs(toasts) do
+            if not t.gone then table.insert(live, t) end
+        end
+        local n = #live
+        for k, t in ipairs(live) do
+            local i = n - k
+            local y = stackOpen and (-i * (TOAST_H + TOAST_GAP)) or (-i * 11)
+            local s = stackOpen and 1 or (1 - i * 0.055)
+            local visible = (i < MAX_TOASTS)
+            t.card.ZIndex = 30 - i
+            t.targetY = y
+            if not t.dragging then
+                Tween(t.card, 0.52, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+                    Position = UDim2.new(0.5, 0, 1, y),
+                    BackgroundTransparency = visible and 0 or 1
+                })
+                Tween(t.scale, 0.52, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = s})
+            end
+            local backFade = (not stackOpen and i > 0)
+            Tween(t.titleLbl, 0.22, nil, nil, {TextTransparency = (not visible or backFade) and 1 or 0})
+            Tween(t.descLbl, 0.22, nil, nil, {TextTransparency = (not visible or backFade) and 1 or 0})
+            Tween(t.okBadge, 0.22, nil, nil, {BackgroundTransparency = (not visible or backFade) and 1 or 0})
+            Tween(t.closeBtn, 0.22, nil, nil, {TextTransparency = (not visible or backFade) and 1 or 0})
+        end
+        local regH = (stackOpen and n > 1) and (n * TOAST_H + (n - 1) * TOAST_GAP) or (TOAST_H + 22)
+        NotifyRegion.Size = UDim2.new(0, 310, 0, regH)
+    end
+    local function DismissToast(t, dir)
+        if t.gone then return end
+        t.gone = true
+        if t.barTween then t.barTween:Cancel() end
+        LayoutToasts()
+        if dir then
+            Tween(t.card, 0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
+                Position = UDim2.new(0.5, dir * 340, 1, t.targetY or 0),
+                BackgroundTransparency = 1
+            })
+        else
+            Tween(t.card, 0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In, {
+                Position = UDim2.new(0.5, 0, 1, (t.targetY or 0) + 16),
+                BackgroundTransparency = 1
+            })
+            Tween(t.scale, 0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.In, {Scale = 0.9})
+        end
+        task.delay(0.28, function()
+            if t.card then t.card:Destroy() end
+            local idx = table.find(toasts, t)
+            if idx then table.remove(toasts, idx) end
+        end)
+    end
+    local function StartToastTimer(t)
+        if t.gone then return end
+        t.startClock = os.clock()
+        if t.barTween then t.barTween:Cancel() end
+        if not stackPaused then
+            t.barTween = Tween(t.bar, t.left, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, {Size = UDim2.new(0, 0, 1, 0)})
+            local token = os.clock()
+            t.timerToken = token
+            task.delay(t.left, function()
+                if not t.gone and not stackPaused and t.timerToken == token then
+                    DismissToast(t, nil)
+                end
+            end)
+        end
+    end
+    NotifyRegion.MouseEnter:Connect(function()
+        stackOpen = true
+        stackPaused = true
+        for _, t in ipairs(toasts) do
+            if not t.gone then
+                t.timerToken = 0
+                if t.barTween then t.barTween:Cancel() end
+                t.left = math.max(0.4, t.left - (os.clock() - (t.startClock or os.clock())))
+            end
+        end
+        LayoutToasts()
+    end)
+    NotifyRegion.MouseLeave:Connect(function()
+        stackOpen = false
+        stackPaused = false
+        for _, t in ipairs(toasts) do
+            if not t.gone then StartToastTimer(t) end
+        end
+        LayoutToasts()
+    end)
     function Window:Notify(nCfg)
         nCfg = nCfg or {}
-        local dur = tonumber(nCfg.Duration) or 3
+        local dur = tonumber(nCfg.Duration) or 4
         local Card = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 58),
+            AnchorPoint = Vector2.new(0.5, 1),
+            Size = UDim2.new(1, 0, 0, TOAST_H),
+            Position = UDim2.new(0.5, 0, 1, 72),
             BackgroundColor3 = Theme.Card,
+            BackgroundTransparency = 1,
             ClipsDescendants = true,
-            Parent = NotifyHolder
+            Parent = NotifyRegion
         }, {
-            Create("UICorner", {CornerRadius = UDim.new(0, 10)}),
-            Create("UIStroke", {Color = Theme.Accent, Thickness = 1.2, Transparency = 0.25})
+            Create("UICorner", {CornerRadius = UDim.new(0, 15)}),
+            Create("UIStroke", {Color = Theme.Stroke, Thickness = 1.2, Transparency = 0.25})
         })
-        Create("TextLabel", {
-            Size = UDim2.new(1, -24, 0, 18),
-            Position = UDim2.new(0, 12, 0, 8),
+        local CardScale = Create("UIScale", {Scale = 0.9, Parent = Card})
+        local OkBadge = Create("Frame", {
+            AnchorPoint = Vector2.new(0, 0.5),
+            Size = UDim2.new(0, 22, 0, 22),
+            Position = UDim2.new(0, 14, 0.5, 0),
+            BackgroundColor3 = Theme.Mint,
+            Parent = Card
+        }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+        local OkScale = Create("UIScale", {Scale = 0.3, Parent = OkBadge})
+        local OkIcon = Create("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Size = UDim2.new(0, 13, 0, 13),
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Bg,
+            Parent = OkBadge
+        })
+        ApplyIcon(OkIcon, nCfg.Icon or "check")
+        Tween(OkScale, 0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
+        local TitleLbl = Create("TextLabel", {
+            Size = UDim2.new(1, -84, 0, 18),
+            Position = UDim2.new(0, 46, 0, 10),
             BackgroundTransparency = 1,
             Font = Enum.Font.GothamBold,
             Text = tostring(nCfg.Title or "Notification"),
             TextSize = 12,
             TextColor3 = Theme.Text,
             TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             Parent = Card
         })
-        Create("TextLabel", {
-            Size = UDim2.new(1, -24, 0, 24),
-            Position = UDim2.new(0, 12, 0, 26),
+        local DescLbl = Create("TextLabel", {
+            Size = UDim2.new(1, -84, 0, 16),
+            Position = UDim2.new(0, 46, 0, 28),
             BackgroundTransparency = 1,
             Font = Enum.Font.Gotham,
             Text = tostring(nCfg.Content or ""),
-            TextSize = 11,
+            TextSize = 10,
             TextColor3 = Theme.SubText,
-            TextWrapped = true,
             TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Parent = Card
+        })
+        local XBtn = Create("TextButton", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            Size = UDim2.new(0, 24, 0, 24),
+            Position = UDim2.new(1, -10, 0.5, 0),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.GothamBold,
+            Text = "×",
+            TextSize = 16,
+            TextColor3 = Theme.SubText,
+            Parent = Card
+        })
+        local BarHolder = Create("Frame", {
+            Size = UDim2.new(1, -32, 0, 2),
+            Position = UDim2.new(0, 16, 1, -2),
+            BackgroundTransparency = 1,
             Parent = Card
         })
         local Bar = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 3),
-            Position = UDim2.new(0, 0, 1, -3),
-            BackgroundColor3 = Theme.Accent,
+            Size = UDim2.new(1, 0, 1, 0),
+            BackgroundColor3 = Theme.Mint,
+            BackgroundTransparency = 0.2,
             BorderSizePixel = 0,
-            Parent = Card
-        })
-        Tween(Bar, dur, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, {Size = UDim2.new(0, 0, 0, 3)})
-        task.delay(dur, function()
-            Tween(Card, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, {Size = UDim2.new(1, 0, 0, 0)})
-            task.wait(0.26)
-            if Card then Card:Destroy() end
+            Parent = BarHolder
+        }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+        local t = {
+            card = Card,
+            scale = CardScale,
+            okBadge = OkBadge,
+            titleLbl = TitleLbl,
+            descLbl = DescLbl,
+            closeBtn = XBtn,
+            bar = Bar,
+            left = dur,
+            gone = false,
+            dragging = false,
+            dx = 0
+        }
+        XBtn.MouseButton1Click:Connect(function() DismissToast(t, nil) end)
+        local startX = 0
+        Card.InputBegan:Connect(function(inp)
+            if t.gone then return end
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                t.dragging = true
+                startX = inp.Position.X
+                t.dx = 0
+            end
         end)
+        UserInputService.InputChanged:Connect(function(inp)
+            if t.dragging and not t.gone and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                t.dx = inp.Position.X - startX
+                Card.Position = UDim2.new(0.5, t.dx, 1, t.targetY or 0)
+                Card.BackgroundTransparency = math.clamp(math.abs(t.dx) / 300, 0, 0.65)
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(inp)
+            if t.dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                t.dragging = false
+                if math.abs(t.dx) > 75 then
+                    DismissToast(t, t.dx > 0 and 1 or -1)
+                else
+                    LayoutToasts()
+                end
+            end
+        end)
+        table.insert(toasts, t)
+        local liveCount = 0
+        local oldest = nil
+        for _, item in ipairs(toasts) do
+            if not item.gone then
+                liveCount += 1
+                if not oldest then oldest = item end
+            end
+        end
+        if liveCount > MAX_TOASTS and oldest then
+            DismissToast(oldest, nil)
+        end
+        LayoutToasts()
+        StartToastTimer(t)
     end
     function Window:AddTab(tCfg)
         tCfg = tCfg or {}
@@ -688,24 +932,23 @@ function DynexAmber:CreateWindow()
         local tabIcon = tostring(tCfg.Icon or "layers")
         local tabIndex = #self._tabs + 1
         local TabBtn = Create("TextButton", {
-            Size = UDim2.new(1, -16, 0, 36),
-            BackgroundColor3 = Theme.Card,
+            Size = UDim2.new(1, -16, 0, 38),
             BackgroundTransparency = 1,
             Text = "",
             AutoButtonColor = false,
             LayoutOrder = tabIndex,
-            Parent = TabScroll
-        }, {Create("UICorner", {CornerRadius = UDim.new(0, 9)})})
+            Parent = TabList
+        }, {Create("UICorner", {CornerRadius = UDim.new(0, 10)})})
         local TIcon = Create("ImageLabel", {
-            Size = UDim2.new(0, 16, 0, 16),
-            Position = UDim2.new(0, 12, 0.5, -8),
+            Size = UDim2.new(0, 17, 0, 17),
+            Position = UDim2.new(0, 12, 0.5, -8.5),
             BackgroundTransparency = 1,
             ImageColor3 = Theme.SubText,
             Parent = TabBtn
         })
         ApplyIcon(TIcon, tabIcon)
         local TLbl = Create("TextLabel", {
-            Size = UDim2.new(1, -38, 1, 0),
+            Size = UDim2.new(1, -40, 1, 0),
             Position = UDim2.new(0, 34, 0, 0),
             BackgroundTransparency = 1,
             Font = Enum.Font.GothamBold,
@@ -734,17 +977,15 @@ function DynexAmber:CreateWindow()
         local function SelectThisTab()
             for _, other in ipairs(Window._tabs) do
                 other._page.Visible = false
-                Tween(other._btn, 0.2, nil, nil, {BackgroundTransparency = 1})
                 Tween(other._icon, 0.2, nil, nil, {ImageColor3 = Theme.SubText})
                 Tween(other._lbl, 0.2, nil, nil, {TextColor3 = Theme.SubText})
             end
             Window._activeTab = TabObj
             Page.Visible = true
-            Tween(TabBtn, 0.2, nil, nil, {BackgroundColor3 = Theme.AccentDark, BackgroundTransparency = 0.35})
-            Tween(TIcon, 0.2, nil, nil, {ImageColor3 = Theme.Accent})
+            Tween(TIcon, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {ImageColor3 = Theme.Accent})
             Tween(TLbl, 0.2, nil, nil, {TextColor3 = Theme.Text})
-            local targetY = 10 + (tabIndex - 1) * 42 + 8
-            Tween(ActiveIndicator, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Position = UDim2.new(0, 5, 0, targetY)})
+            local targetY = 10 + (tabIndex - 1) * 44
+            Tween(ActivePill, 0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Position = UDim2.new(0, 8, 0, targetY)})
             ApplySearchFilter()
         end
         TabBtn.MouseButton1Click:Connect(SelectThisTab)
@@ -923,15 +1164,8 @@ function DynexAmber:CreateWindow()
                 Text = "",
                 AutoButtonColor = false,
                 Parent = Card
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 6)})
-            })
-            local BoxStroke = Create("UIStroke", {
-                Color = state and Theme.Accent or Theme.Stroke,
-                Thickness = 1.2,
-                Transparency = 0.2,
-                Parent = Box
-            })
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
+            local BoxStroke = Create("UIStroke", {Color = state and Theme.Accent or Theme.Stroke, Thickness = 1.2, Transparency = 0.2, Parent = Box})
             local CheckIcon = Create("ImageLabel", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 Position = UDim2.new(0.5, 0, 0.5, 0),
@@ -1062,20 +1296,52 @@ function DynexAmber:CreateWindow()
             if flag then Window._flags[flag] = selected end
             local isOpen = false
             local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 42),
+                Size = UDim2.new(1, 0, 0, 44),
                 BackgroundColor3 = Theme.Card,
                 ClipsDescendants = true,
                 LayoutOrder = self._order,
                 Parent = Page
-            }, {
-                Create("UICorner", {CornerRadius = UDim.new(0, 9)}),
-                Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = 0.45})
             })
+            local CardCorner = Create("UICorner", {CornerRadius = UDim.new(0, 22), Parent = Card})
+            Create("UIStroke", {Color = Theme.Stroke, Thickness = 1, Transparency = 0.4, Parent = Card})
             Card:SetAttribute("SearchKey", dTitle)
-            local HeaderBtn = Create("TextButton", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Text = "", Parent = Card})
-            Create("TextLabel", {
-                Size = UDim2.new(0.48, 0, 1, 0),
-                Position = UDim2.new(0, 13, 0, 0),
+            local HeaderBtn = Create("TextButton", {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = "", Parent = Card})
+            local Badge = Create("Frame", {
+                AnchorPoint = Vector2.new(0, 0.5),
+                Size = UDim2.new(0, 20, 0, 20),
+                Position = UDim2.new(0, 12, 0.5, 0),
+                BackgroundColor3 = Theme.Accent,
+                Parent = HeaderBtn
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+            local PlusV = Create("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Size = UDim2.new(0, 2, 0, 10),
+                Position = UDim2.new(0.5, 0, 0.5, 0),
+                BackgroundColor3 = Theme.Text,
+                BorderSizePixel = 0,
+                Parent = Badge
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+            local PlusH = Create("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Size = UDim2.new(0, 10, 0, 2),
+                Position = UDim2.new(0.5, 0, 0.5, 0),
+                BackgroundColor3 = Theme.Text,
+                BorderSizePixel = 0,
+                Parent = Badge
+            }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+            local DoneIcon = Create("ImageLabel", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Size = UDim2.new(0, 11, 0, 11),
+                Position = UDim2.new(0.5, 0, 0.5, 0),
+                BackgroundTransparency = 1,
+                ImageColor3 = Theme.Bg,
+                ImageTransparency = 1,
+                Parent = Badge
+            })
+            ApplyIcon(DoneIcon, "check")
+            local TLbl = Create("TextLabel", {
+                Size = UDim2.new(0.45, 0, 1, 0),
+                Position = UDim2.new(0, 42, 0, 0),
                 BackgroundTransparency = 1,
                 Font = Enum.Font.GothamBold,
                 Text = dTitle,
@@ -1085,8 +1351,8 @@ function DynexAmber:CreateWindow()
                 Parent = HeaderBtn
             })
             local SelectedLbl = Create("TextLabel", {
-                Size = UDim2.new(0.45, -34, 1, 0),
-                Position = UDim2.new(0.52, 0, 0, 0),
+                Size = UDim2.new(0.45, -18, 1, 0),
+                Position = UDim2.new(0.55, 0, 0, 0),
                 BackgroundTransparency = 1,
                 Font = Enum.Font.GothamMedium,
                 Text = "",
@@ -1096,17 +1362,9 @@ function DynexAmber:CreateWindow()
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 Parent = HeaderBtn
             })
-            local Chevron = Create("ImageLabel", {
-                Size = UDim2.new(0, 15, 0, 15),
-                Position = UDim2.new(1, -26, 0.5, -7.5),
-                BackgroundTransparency = 1,
-                ImageColor3 = Theme.SubText,
-                Parent = HeaderBtn
-            })
-            ApplyIcon(Chevron, "chevron-down")
             local ListScroll = Create("ScrollingFrame", {
-                Size = UDim2.new(1, -22, 0, 118),
-                Position = UDim2.new(0, 11, 0, 48),
+                Size = UDim2.new(1, -16, 0, 128),
+                Position = UDim2.new(0, 8, 0, 46),
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 ScrollBarThickness = 2,
@@ -1114,7 +1372,23 @@ function DynexAmber:CreateWindow()
                 AutomaticCanvasSize = Enum.AutomaticSize.Y,
                 CanvasSize = UDim2.new(0, 0, 0, 0),
                 Parent = Card
+            })
+            local HoverPill = Create("Frame", {
+                Size = UDim2.new(1, -4, 0, 32),
+                Position = UDim2.new(0, 0, 0, 0),
+                BackgroundColor3 = Theme.CardHover,
+                BackgroundTransparency = 1,
+                ZIndex = 1,
+                Parent = ListScroll
+            }, {Create("UICorner", {CornerRadius = UDim.new(0, 10)})})
+            local OptContainer = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
+                BackgroundTransparency = 1,
+                ZIndex = 2,
+                Parent = ListScroll
             }, {Create("UIListLayout", {Padding = UDim.new(0, 4)})})
+            local optButtons = {}
             local function UpdateSelectedText()
                 if isMulti then
                     local items = {}
@@ -1124,23 +1398,68 @@ function DynexAmber:CreateWindow()
                     SelectedLbl.Text = selected ~= "" and tostring(selected) or "Select..."
                 end
             end
+            local function SetOpen(v)
+                isOpen = v
+                Tween(Card, 0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+                    Size = UDim2.new(1, 0, 0, isOpen and math.min(182, 54 + #options * 36) or 44)
+                })
+                Tween(CardCorner, 0.35, nil, nil, {CornerRadius = UDim.new(0, isOpen and 16 or 22)})
+                Tween(Badge, 0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+                    Rotation = isOpen and 135 or 0,
+                    BackgroundColor3 = isOpen and Theme.CardHover or Theme.Accent
+                })
+                Tween(TLbl, 0.25, nil, nil, {TextColor3 = isOpen and Theme.SubText or Theme.Text})
+                if not isOpen then
+                    Tween(HoverPill, 0.16, nil, nil, {BackgroundTransparency = 1})
+                else
+                    for idx, btn in ipairs(optButtons) do
+                        btn.TextTransparency = 1
+                        task.delay(idx * 0.035, function()
+                            if isOpen and btn.Parent then
+                                Tween(btn, 0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {TextTransparency = 0})
+                            end
+                        end)
+                    end
+                end
+            end
+            local function FlashConfirm()
+                Tween(Badge, 0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Rotation = 360, BackgroundColor3 = Theme.Mint})
+                PlusV.Visible = false
+                PlusH.Visible = false
+                Tween(DoneIcon, 0.2, nil, nil, {ImageTransparency = 0})
+                task.delay(1.1, function()
+                    if not isOpen and Badge.Parent then
+                        Badge.Rotation = 0
+                        PlusV.Visible = true
+                        PlusH.Visible = true
+                        Tween(DoneIcon, 0.2, nil, nil, {ImageTransparency = 1})
+                        Tween(Badge, 0.3, nil, nil, {BackgroundColor3 = Theme.Accent})
+                    end
+                end)
+            end
             local function RebuildOptions()
-                for _, ch in ipairs(ListScroll:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
-                for _, opt in ipairs(options) do
+                table.clear(optButtons)
+                for _, ch in ipairs(OptContainer:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
+                for idx, opt in ipairs(options) do
                     local optStr = tostring(opt)
                     local isChosen = isMulti and (selected[optStr] == true) or (selected == optStr)
                     local OptBtn = Create("TextButton", {
-                        Size = UDim2.new(1, -4, 0, 26),
-                        BackgroundColor3 = isChosen and Theme.Accent or Theme.Input,
-                        BackgroundTransparency = isChosen and 0.78 or 0.15,
-                        Font = isChosen and Enum.Font.GothamBold or Enum.Font.Gotham,
+                        Size = UDim2.new(1, -4, 0, 32),
+                        BackgroundTransparency = 1,
+                        Font = isChosen and Enum.Font.GothamBold or Enum.Font.GothamMedium,
                         Text = "   " .. optStr,
                         TextSize = 11,
                         TextColor3 = isChosen and Theme.Accent or Theme.Text,
                         TextXAlignment = Enum.TextXAlignment.Left,
                         AutoButtonColor = false,
-                        Parent = ListScroll
-                    }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
+                        Parent = OptContainer
+                    })
+                    OptBtn.MouseEnter:Connect(function()
+                        Tween(HoverPill, 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+                            Position = UDim2.new(0, 0, 0, (idx - 1) * 36),
+                            BackgroundTransparency = 0
+                        })
+                    end)
                     OptBtn.MouseButton1Click:Connect(function()
                         if isMulti then
                             selected[optStr] = not selected[optStr]
@@ -1155,20 +1474,20 @@ function DynexAmber:CreateWindow()
                             if flag then Window._flags[flag] = selected end
                             UpdateSelectedText()
                             RebuildOptions()
+                            SetOpen(false)
+                            FlashConfirm()
                             task.spawn(callback, selected)
                         end
                     end)
+                    table.insert(optButtons, OptBtn)
                 end
             end
+            ListScroll.MouseLeave:Connect(function()
+                Tween(HoverPill, 0.16, nil, nil, {BackgroundTransparency = 1})
+            end)
             UpdateSelectedText()
             RebuildOptions()
-            HeaderBtn.MouseButton1Click:Connect(function()
-                isOpen = not isOpen
-                Tween(Chevron, 0.22, nil, nil, {Rotation = isOpen and 180 or 0})
-                Tween(Card, 0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
-                    Size = UDim2.new(1, 0, 0, isOpen and math.min(176, 54 + #options * 30) or 42)
-                })
-            end)
+            HeaderBtn.MouseButton1Click:Connect(function() SetOpen(not isOpen) end)
             return {
                 Refresh = function(_, newOptions, newDefault)
                     options = newOptions or {}
