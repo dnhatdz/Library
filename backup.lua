@@ -702,15 +702,67 @@ function DynexHub:CreateWindow(cfg)
     ApplyCustomLogo(LogoIcon, LogoSource, "sparkles")
 
     local TitleLbl = Create("TextLabel", {
-        Size = UDim2.new(0, 190, 0, 20), Position = UDim2.new(0, 66, 0, 13),
+        Size = UDim2.new(0, 135, 0, 20), Position = UDim2.new(0, 66, 0, 13),
         BackgroundTransparency = 1, FontFace = FontBold, Text = string.upper(TitleText),
         TextSize = 15, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
     })
     local SubTitleLbl = Create("TextLabel", {
-        Size = UDim2.new(0, 190, 0, 14), Position = UDim2.new(0, 66, 0, 33),
+        Size = UDim2.new(0, 135, 0, 14), Position = UDim2.new(0, 66, 0, 33),
         BackgroundTransparency = 1, FontFace = FontBold, Text = string.upper(Window._themeName),
         TextSize = 10, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
     })
+
+    -- HIDE PROFILE SLIDING TOGGLE (NEXT TO TITLE)
+    Window._hideProfile = (cfg.HideProfile == true)
+    local HideProfileBtn = Create("TextButton", {
+        Name = "HideProfileToggle",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 72, 0, 26),
+        Position = UDim2.new(0, 178, 0.5, 0),
+        BackgroundColor3 = Window._theme.Sidebar,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 6,
+        Parent = Topbar
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local HideProfileStroke = Create("UIStroke", {
+        Color = Window._hideProfile and Window._theme.Accent or Window._theme.Stroke,
+        Thickness = 1,
+        Transparency = 0.3,
+        Parent = HideProfileBtn
+    })
+    local HideIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 13, 0, 13),
+        Position = UDim2.new(0, 9, 0.5, 0),
+        BackgroundTransparency = 1,
+        ImageColor3 = Window._hideProfile and Window._theme.Accent or Window._theme.SubText,
+        ZIndex = 7,
+        Parent = HideProfileBtn
+    })
+    ApplyIcon(HideIcon, Window._hideProfile and "shield" or "eye")
+    local HideTrack = Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Size = UDim2.new(0, 34, 0, 16),
+        Position = UDim2.new(1, -7, 0.5, 0),
+        BackgroundColor3 = Window._hideProfile and Window._theme.Accent or Window._theme.Input,
+        ZIndex = 7,
+        Parent = HideProfileBtn
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local HideKnob = Create("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 12, 0, 12),
+        Position = Window._hideProfile and UDim2.new(0, 20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        ZIndex = 8,
+        Parent = HideTrack
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    task.defer(function()
+        if TitleLbl and TitleLbl.Parent and HideProfileBtn and HideProfileBtn.Parent then
+            local xOff = 66 + math.clamp(TitleLbl.TextBounds.X, 72, 138) + 14
+            HideProfileBtn.Position = UDim2.new(0, xOff, 0.5, 0)
+        end
+    end)
 
     local PillBar = Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.new(0, 276, 0, 36),
@@ -824,18 +876,161 @@ function DynexHub:CreateWindow(cfg)
         TextSize = 18, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = ProfileCard
     })
+    local placeNameStr = "Place " .. tostring(game.PlaceId)
     local GameMetaLbl = Create("TextLabel", {
         Size = UDim2.new(1, -106, 0, 16), Position = UDim2.new(0, 94, 0, 66),
         BackgroundTransparency = 1, FontFace = FontRegular,
-        Text = string.format("@%s  •  Place %d", LocalPlayer.Name, game.PlaceId),
+        Text = string.format("@%s  •  %s", LocalPlayer.Name, placeNameStr),
         TextSize = 11, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = ProfileCard
     })
     task.spawn(function()
         local ok, info = pcall(function() return MarketplaceService:GetProductInfo(game.PlaceId) end)
         if ok and info and info.Name then
-            GameMetaLbl.Text = string.format("@%s  •  %s", LocalPlayer.Name, info.Name)
+            placeNameStr = info.Name
+            if Window._hideProfile then
+                GameMetaLbl.Text = string.format("@••••••  •  %s", placeNameStr)
+            else
+                GameMetaLbl.Text = string.format("@%s  •  %s", LocalPlayer.Name, placeNameStr)
+            end
         end
+    end)
+
+    local ProfileBlurOverlay = Create("Frame", {
+        Name = "ProfileBlurOverlay",
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Window._theme.Card,
+        BackgroundTransparency = Window._hideProfile and 0.08 or 1,
+        Visible = Window._hideProfile,
+        ZIndex = 6,
+        Parent = ProfileCard
+    }, {
+        Create("UICorner", {CornerRadius = UDim.new(0, 16)}),
+        Create("UIGradient", {
+            Rotation = 135,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 185, 195))
+            }),
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.04),
+                NumberSequenceKeypoint.new(0.5, 0.12),
+                NumberSequenceKeypoint.new(1, 0.04)
+            })
+        })
+    })
+    local BlurBadge = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.new(0, 184, 0, 44),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundColor3 = Window._theme.Glass,
+        BackgroundTransparency = Window._hideProfile and 0.15 or 1,
+        ZIndex = 7,
+        Parent = ProfileBlurOverlay
+    }, {Create("UICorner", {CornerRadius = UDim.new(0, 12)})})
+    local BlurBadgeStroke = Create("UIStroke", {
+        Color = Window._theme.Accent,
+        Thickness = 1.1,
+        Transparency = Window._hideProfile and 0.35 or 1,
+        Parent = BlurBadge
+    })
+    local BlurBadgeIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 18, 0, 18),
+        Position = UDim2.new(0, 14, 0.5, 0),
+        BackgroundTransparency = 1,
+        ImageColor3 = Window._theme.Accent,
+        ImageTransparency = Window._hideProfile and 0 or 1,
+        ZIndex = 8,
+        Parent = BlurBadge
+    })
+    ApplyIcon(BlurBadgeIcon, "shield")
+    local BlurBadgeTitle = Create("TextLabel", {
+        Size = UDim2.new(1, -44, 0, 16),
+        Position = UDim2.new(0, 40, 0, 7),
+        BackgroundTransparency = 1,
+        FontFace = FontBold,
+        Text = "PROFILE HIDDEN",
+        TextSize = 11,
+        TextColor3 = Window._theme.Text,
+        TextTransparency = Window._hideProfile and 0 or 1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 8,
+        Parent = BlurBadge
+    })
+    local BlurBadgeSub = Create("TextLabel", {
+        Size = UDim2.new(1, -44, 0, 12),
+        Position = UDim2.new(0, 40, 0, 24),
+        BackgroundTransparency = 1,
+        FontFace = FontRegular,
+        Text = "Streamer mode active",
+        TextSize = 9,
+        TextColor3 = Window._theme.SubText,
+        TextTransparency = Window._hideProfile and 0 or 1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 8,
+        Parent = BlurBadge
+    })
+
+    local hideToken = 0
+    function Window:SetHideProfile(hidden)
+        hidden = (hidden == true)
+        Window._hideProfile = hidden
+        hideToken += 1
+        local myTok = hideToken
+        local th = Window._theme
+
+        Tween(HideKnob, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+            Position = hidden and UDim2.new(0, 20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+        })
+        Tween(HideTrack, 0.2, nil, nil, {BackgroundColor3 = hidden and th.Accent or th.Input})
+        Tween(HideProfileStroke, 0.2, nil, nil, {Color = hidden and th.Accent or th.Stroke})
+        Tween(HideIcon, 0.2, nil, nil, {ImageColor3 = hidden and th.Accent or th.SubText})
+        ApplyIcon(HideIcon, hidden and "shield" or "eye")
+
+        if hidden then
+            ProfileBlurOverlay.Visible = true
+            AvatarFrame.ImageTransparency = 0.9
+            AvatarStroke.Transparency = 0.78
+            WelcomeSub.TextTransparency = 0.78
+            PlayerNameLbl.Text = "••••••••"
+            GameMetaLbl.Text = string.format("@••••••  •  %s", placeNameStr)
+            Tween(ProfileBlurOverlay, 0.22, nil, nil, {BackgroundTransparency = 0.08})
+            Tween(BlurBadge, 0.22, nil, nil, {BackgroundTransparency = 0.15})
+            Tween(BlurBadgeStroke, 0.22, nil, nil, {Transparency = 0.35})
+            Tween(BlurBadgeIcon, 0.22, nil, nil, {ImageTransparency = 0})
+            Tween(BlurBadgeTitle, 0.22, nil, nil, {TextTransparency = 0})
+            Tween(BlurBadgeSub, 0.22, nil, nil, {TextTransparency = 0})
+        else
+            AvatarFrame.ImageTransparency = 0
+            AvatarStroke.Transparency = 0
+            WelcomeSub.TextTransparency = 0
+            PlayerNameLbl.Text = LocalPlayer.DisplayName
+            GameMetaLbl.Text = string.format("@%s  •  %s", LocalPlayer.Name, placeNameStr)
+            Tween(ProfileBlurOverlay, 0.2, nil, nil, {BackgroundTransparency = 1})
+            Tween(BlurBadge, 0.18, nil, nil, {BackgroundTransparency = 1})
+            Tween(BlurBadgeStroke, 0.18, nil, nil, {Transparency = 1})
+            Tween(BlurBadgeIcon, 0.18, nil, nil, {ImageTransparency = 1})
+            Tween(BlurBadgeTitle, 0.18, nil, nil, {TextTransparency = 1})
+            Tween(BlurBadgeSub, 0.18, nil, nil, {TextTransparency = 1})
+            task.delay(0.21, function()
+                if hideToken == myTok and ProfileBlurOverlay.Parent then
+                    ProfileBlurOverlay.Visible = false
+                end
+            end)
+        end
+    end
+
+    if Window._hideProfile then
+        AvatarFrame.ImageTransparency = 0.9
+        AvatarStroke.Transparency = 0.78
+        WelcomeSub.TextTransparency = 0.78
+        PlayerNameLbl.Text = "••••••••"
+        GameMetaLbl.Text = string.format("@••••••  •  %s", placeNameStr)
+    end
+
+    HideProfileBtn.MouseButton1Click:Connect(function()
+        Window:SetHideProfile(not Window._hideProfile)
     end)
 
     local StatsCard = Create("Frame", {
@@ -1811,6 +2006,10 @@ function DynexHub:CreateWindow(cfg)
         TitleLbl.TextColor3 = th.Text
         SubTitleLbl.TextColor3 = th.Accent
         SubTitleLbl.Text = string.upper(tName)
+        Tween(HideProfileBtn, 0.25, nil, nil, {BackgroundColor3 = th.Sidebar})
+        Tween(HideProfileStroke, 0.25, nil, nil, {Color = Window._hideProfile and th.Accent or th.Stroke})
+        Tween(HideIcon, 0.25, nil, nil, {ImageColor3 = Window._hideProfile and th.Accent or th.SubText})
+        Tween(HideTrack, 0.25, nil, nil, {BackgroundColor3 = Window._hideProfile and th.Accent or th.Input})
         Tween(PillBar, 0.25, nil, nil, {BackgroundColor3 = th.Sidebar})
         Tween(PillBarStroke, 0.25, nil, nil, {Color = th.Stroke})
         Tween(PillHighlight, 0.25, nil, nil, {BackgroundColor3 = th.Accent})
@@ -1827,6 +2026,12 @@ function DynexHub:CreateWindow(cfg)
         WelcomeSub.TextColor3 = th.Accent
         PlayerNameLbl.TextColor3 = th.Text
         GameMetaLbl.TextColor3 = th.SubText
+        ProfileBlurOverlay.BackgroundColor3 = th.Card
+        BlurBadge.BackgroundColor3 = th.Glass
+        BlurBadgeStroke.Color = th.Accent
+        BlurBadgeIcon.ImageColor3 = th.Accent
+        BlurBadgeTitle.TextColor3 = th.Text
+        BlurBadgeSub.TextColor3 = th.SubText
         Tween(StatsCard, 0.25, nil, nil, {BackgroundColor3 = th.Card})
         Tween(StatsStroke, 0.25, nil, nil, {Color = th.Stroke})
         StatsHeader.TextColor3 = th.SubText
