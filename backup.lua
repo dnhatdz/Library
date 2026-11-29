@@ -25,7 +25,7 @@ local FallbackLucide = {
     ["chevron-left"] = "rbxassetid://10709791281",
     ["chevron-right"] = "rbxassetid://10709791437",
     ["sparkles"] = "rbxassetid://10734966248",
-    ["zap"] = "rbxassetid://10747384394",
+    ["zap"] = "rbxassetid://10747383819",
     ["shield"] = "rbxassetid://10734951847",
     ["swords"] = "rbxassetid://10734975486",
     ["tag"] = "rbxassetid://10734978006",
@@ -43,6 +43,8 @@ local Theme = {
     AccentDark = Color3.fromRGB(92, 34, 8),
     AccentSecondary = Color3.fromRGB(249, 115, 22),
     Mint = Color3.fromRGB(34, 197, 94),
+    Warn = Color3.fromRGB(234, 179, 8),
+    Danger = Color3.fromRGB(239, 68, 68),
     Text = Color3.fromRGB(245, 242, 240),
     SubText = Color3.fromRGB(163, 150, 145),
     Stroke = Color3.fromRGB(78, 46, 32)
@@ -50,9 +52,9 @@ local Theme = {
 local FIXED_MODEL_ID = 4666367835
 local FIXED_TITLE = "DYNEX HUB"
 local FIXED_SUBTITLE = "DYNEX AMBER"
-local FIXED_SERIES = "DYNEX HUB"
-local FIXED_TAGLINE = "SCRIPT ROBLOX 2026"
-local FIXED_WATERMARK = "DYNEX HUB"
+local FIXED_SERIES = "DYNEX Z SERIES"
+local FIXED_TAGLINE = "BEST ROBLOX SCRIPT 2026"
+local FIXED_WATERMARK = "DYNEX Z"
 local FIXED_SIZE = UDim2.new(0, 720, 0, 460)
 local FIXED_KEY = Enum.KeyCode.RightControl
 local FIXED_FOLDER = "DynexAmberConfigs"
@@ -135,7 +137,7 @@ local function LoadSportsCar3D(worldModel)
         return game:GetObjects("rbxassetid://" .. tostring(FIXED_MODEL_ID))
     end)
     if not ok or not objs or not objs[1] then
-        return nil, 9
+        return nil, 11.5
     end
     local container = Instance.new("Model")
     container.Name = "DynexCar3D"
@@ -152,7 +154,7 @@ local function LoadSportsCar3D(worldModel)
     local cf, size = container:GetBoundingBox()
     container:PivotTo((container:GetPivot() - cf.Position) * CFrame.Angles(0, math.pi, 0))
     local maxAxis = math.max(size.X, size.Y, size.Z)
-    return container, math.max(4.5, maxAxis * 0.9)
+    return container, math.max(5.5, maxAxis * 1.15)
 end
 local DynexAmber = {}
 DynexAmber.__index = DynexAmber
@@ -213,12 +215,128 @@ function DynexAmber:CreateWindow()
         Position = UDim2.new(0.5, 0, 0.5, 0),
         BackgroundColor3 = Theme.Bg,
         ClipsDescendants = true,
+        Visible = false,
         Parent = ScreenGui
     }, {
         Create("UICorner", {CornerRadius = UDim.new(0, 18)}),
         Create("UIStroke", {Color = Theme.Stroke, Thickness = 1.4, Transparency = 0.3})
     })
     local WindowScale = Create("UIScale", {Scale = 1, Parent = MainFrame})
+    local targetScale = 1
+    local function UpdateResponsiveScale()
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local vp = cam.ViewportSize
+        if vp.X <= 0 or vp.Y <= 0 then return end
+        local scaleX = (vp.X * 0.85) / FIXED_SIZE.X.Offset
+        local scaleY = (vp.Y * 0.82) / FIXED_SIZE.Y.Offset
+        targetScale = math.clamp(math.min(scaleX, scaleY), 0.45, 1)
+        if MainFrame.Visible then WindowScale.Scale = targetScale end
+    end
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateResponsiveScale)
+        UpdateResponsiveScale()
+    end
+    task.spawn(function()
+        local Intro = Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Size = UDim2.new(0, 420, 0, 170),
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            BackgroundColor3 = Theme.Bg,
+            ClipsDescendants = true,
+            ZIndex = 50,
+            Parent = ScreenGui
+        }, {
+            Create("UICorner", {CornerRadius = UDim.new(0, 18)}),
+            Create("UIStroke", {Color = Theme.Accent, Thickness = 1.5, Transparency = 0.25})
+        })
+        local IntroScale = Create("UIScale", {Scale = 0.86, Parent = Intro})
+        local Beam = Create("Frame", {
+            Size = UDim2.new(0, 120, 1, 0),
+            Position = UDim2.new(-0.4, 0, 0, 0),
+            BackgroundColor3 = Theme.Accent,
+            BackgroundTransparency = 0.78,
+            BorderSizePixel = 0,
+            ZIndex = 51,
+            Parent = Intro
+        }, {
+            Create("UIGradient", {
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 1),
+                    NumberSequenceKeypoint.new(0.5, 0.3),
+                    NumberSequenceKeypoint.new(1, 1)
+                })
+            })
+        })
+        Create("TextLabel", {
+            Size = UDim2.new(1, -32, 0, 16),
+            Position = UDim2.new(0, 16, 0, 22),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "IGNITION SEQUENCE  •  V12 ENGINE",
+            TextSize = 10,
+            TextColor3 = Theme.SubText,
+            ZIndex = 52,
+            Parent = Intro
+        })
+        Create("TextLabel", {
+            Size = UDim2.new(1, -32, 0, 38),
+            Position = UDim2.new(0, 16, 0, 44),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.GothamBlack,
+            RichText = true,
+            Text = string.gsub(FIXED_SERIES, " Z ", string.format(' <font color="#%s">Z</font> ', Theme.Accent:ToHex())),
+            TextSize = 28,
+            TextColor3 = Theme.Text,
+            ZIndex = 52,
+            Parent = Intro
+        })
+        local RpmLbl = Create("TextLabel", {
+            Size = UDim2.new(1, -40, 0, 18),
+            Position = UDim2.new(0, 20, 0, 96),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "0 RPM   |   GEAR N",
+            TextSize = 11,
+            TextColor3 = Theme.Accent,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 52,
+            Parent = Intro
+        })
+        local TachRail = Create("Frame", {
+            Size = UDim2.new(1, -40, 0, 8),
+            Position = UDim2.new(0, 20, 0, 122),
+            BackgroundColor3 = Theme.Card,
+            ZIndex = 52,
+            Parent = Intro
+        }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+        local TachFill = Create("Frame", {
+            Size = UDim2.new(0, 0, 1, 0),
+            BackgroundColor3 = Theme.Accent,
+            ZIndex = 53,
+            Parent = TachRail
+        }, {
+            Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+            Create("UIGradient", {Color = ColorSequence.new(Theme.Accent, Theme.Danger)})
+        })
+        Tween(IntroScale, 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
+        Tween(Beam, 0.9, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut, {Position = UDim2.new(1.2, 0, 0, 0)})
+        Tween(TachFill, 0.95, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {Size = UDim2.new(1, 0, 1, 0)})
+        for step = 1, 18 do
+            local rpm = math.floor((step / 18) * 9000)
+            local gear = step < 6 and "1" or (step < 12 and "2" or "3")
+            RpmLbl.Text = string.format("%d RPM   |   GEAR %s   •   READY", rpm, gear)
+            task.wait(0.05)
+        end
+        task.wait(0.2)
+        Tween(IntroScale, 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.In, {Scale = 0.9})
+        Tween(Intro, 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.In, {BackgroundTransparency = 1})
+        task.wait(0.26)
+        Intro:Destroy()
+        WindowScale.Scale = targetScale * 0.9
+        MainFrame.Visible = true
+        Tween(WindowScale, 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = targetScale})
+    end)
     Create("Frame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundColor3 = Theme.Accent,
@@ -410,8 +528,8 @@ function DynexAmber:CreateWindow()
         Parent = HomeView
     })
     local Viewport = Create("ViewportFrame", {
-        Size = UDim2.new(1, -24, 0, 240),
-        Position = UDim2.new(0, 12, 0, 52),
+        Size = UDim2.new(1, -40, 0, 205),
+        Position = UDim2.new(0, 20, 0, 74),
         BackgroundTransparency = 1,
         Ambient = Color3.fromRGB(185, 175, 165),
         LightColor = Color3.fromRGB(255, 230, 210),
@@ -420,45 +538,20 @@ function DynexAmber:CreateWindow()
         Parent = HomeView
     })
     local WorldModel = Create("WorldModel", {Parent = Viewport})
-    local VCam = Create("Camera", {FieldOfView = 28, Parent = Viewport})
+    local VCam = Create("Camera", {FieldOfView = 32, Parent = Viewport})
     Viewport.CurrentCamera = VCam
-    local camDist = 9.5
     local camAngle = math.rad(35)
-    local camPitch = math.rad(12)
-    local dragging3D = false
-    local lastMouseX = 0
-    local function UpdateCamera3D()
-        local x = math.sin(camAngle) * math.cos(camPitch) * camDist
-        local y = math.sin(camPitch) * camDist
-        local z = math.cos(camAngle) * math.cos(camPitch) * camDist
+    local camPitch = math.rad(13)
+    local function SetStaticCamera(dist)
+        local x = math.sin(camAngle) * math.cos(camPitch) * dist
+        local y = math.sin(camPitch) * dist
+        local z = math.cos(camAngle) * math.cos(camPitch) * dist
         VCam.CFrame = CFrame.lookAt(Vector3.new(x, y, z), Vector3.zero)
     end
-    UpdateCamera3D()
+    SetStaticCamera(11.5)
     task.spawn(function()
         local _, autoDist = LoadSportsCar3D(WorldModel)
-        if autoDist then
-            camDist = autoDist
-            UpdateCamera3D()
-        end
-    end)
-    Viewport.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            dragging3D = true
-            lastMouseX = inp.Position.X
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            dragging3D = false
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if dragging3D and HomeView.Visible and not Window._minimized and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-            local dx = inp.Position.X - lastMouseX
-            lastMouseX = inp.Position.X
-            camAngle -= dx * 0.012
-            UpdateCamera3D()
-        end
+        if autoDist then SetStaticCamera(autoDist) end
     end)
     Create("TextLabel", {
         Size = UDim2.new(0, 200, 0, 16),
@@ -639,7 +732,7 @@ function DynexAmber:CreateWindow()
         Position = UDim2.new(0, 18, 0, 50),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium,
-        Text = string.format("Player: @%s\nPlace ID: %d\n3D Model ID: %d\nToggle Menu Key: %s\nDrag or swipe on the 3D car on the Home screen to rotate.", LocalPlayer.Name, game.PlaceId, FIXED_MODEL_ID, FIXED_KEY.Name),
+        Text = string.format("Player: @%s\nPlace ID: %d\n3D Model ID: %d\nToggle Menu Key: %s", LocalPlayer.Name, game.PlaceId, FIXED_MODEL_ID, FIXED_KEY.Name),
         TextSize = 12,
         TextColor3 = Theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -657,19 +750,6 @@ function DynexAmber:CreateWindow()
         end
     end
     SearchInput:GetPropertyChangedSignal("Text"):Connect(ApplySearchFilter)
-    local function UpdateResponsiveScale()
-        local cam = workspace.CurrentCamera
-        if not cam then return end
-        local vp = cam.ViewportSize
-        if vp.X <= 0 or vp.Y <= 0 then return end
-        local scaleX = (vp.X * 0.85) / FIXED_SIZE.X.Offset
-        local scaleY = (vp.Y * 0.82) / FIXED_SIZE.Y.Offset
-        WindowScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.45, 1)
-    end
-    if workspace.CurrentCamera then
-        workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateResponsiveScale)
-        UpdateResponsiveScale()
-    end
     local function ToggleUI()
         Window._minimized = not Window._minimized
         MainFrame.Visible = not Window._minimized
@@ -791,6 +871,20 @@ function DynexAmber:CreateWindow()
     function Window:Notify(nCfg)
         nCfg = nCfg or {}
         local dur = tonumber(nCfg.Duration) or 4
+        local titleStr = tostring(nCfg.Title or "Notification")
+        local contentStr = tostring(nCfg.Content or "")
+        local nType = string.lower(tostring(nCfg.Type or ""))
+        local combined = string.lower(titleStr .. " " .. contentStr)
+        local badgeColor = Theme.Warn
+        local badgeIcon = "bell"
+        if nType == "error" or nType == "off" or nType == "disable" or string.find(combined, "disable") or string.find(combined, "error") or string.find(combined, "fail") or string.find(combined, "tắt") then
+            badgeColor = Theme.Danger
+            badgeIcon = "x"
+        elseif nType == "success" or nType == "on" or nType == "enable" or string.find(combined, "enable") or string.find(combined, "saved") or string.find(combined, "success") then
+            badgeColor = Theme.Mint
+            badgeIcon = "check"
+        end
+        if nCfg.Icon then badgeIcon = nCfg.Icon end
         local Card = Create("Frame", {
             AnchorPoint = Vector2.new(0.5, 1),
             Size = UDim2.new(1, 0, 0, TOAST_H),
@@ -808,7 +902,7 @@ function DynexAmber:CreateWindow()
             AnchorPoint = Vector2.new(0, 0.5),
             Size = UDim2.new(0, 22, 0, 22),
             Position = UDim2.new(0, 14, 0.5, 0),
-            BackgroundColor3 = Theme.Mint,
+            BackgroundColor3 = badgeColor,
             Parent = Card
         }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
         local OkScale = Create("UIScale", {Scale = 0.3, Parent = OkBadge})
@@ -820,14 +914,14 @@ function DynexAmber:CreateWindow()
             ImageColor3 = Theme.Bg,
             Parent = OkBadge
         })
-        ApplyIcon(OkIcon, nCfg.Icon or "check")
+        ApplyIcon(OkIcon, badgeIcon)
         Tween(OkScale, 0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
         local TitleLbl = Create("TextLabel", {
             Size = UDim2.new(1, -84, 0, 18),
             Position = UDim2.new(0, 46, 0, 10),
             BackgroundTransparency = 1,
             Font = Enum.Font.GothamBold,
-            Text = tostring(nCfg.Title or "Notification"),
+            Text = titleStr,
             TextSize = 12,
             TextColor3 = Theme.Text,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -839,7 +933,7 @@ function DynexAmber:CreateWindow()
             Position = UDim2.new(0, 46, 0, 28),
             BackgroundTransparency = 1,
             Font = Enum.Font.Gotham,
-            Text = tostring(nCfg.Content or ""),
+            Text = contentStr,
             TextSize = 10,
             TextColor3 = Theme.SubText,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -865,7 +959,7 @@ function DynexAmber:CreateWindow()
         })
         local Bar = Create("Frame", {
             Size = UDim2.new(1, 0, 1, 0),
-            BackgroundColor3 = Theme.Mint,
+            BackgroundColor3 = badgeColor,
             BackgroundTransparency = 0.2,
             BorderSizePixel = 0,
             Parent = BarHolder
@@ -1204,7 +1298,7 @@ function DynexAmber:CreateWindow()
             local callback = sCfg.Callback or function() end
             if flag then Window._flags[flag] = curVal end
             local Card = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 54),
+                Size = UDim2.new(1, 0, 0, 56),
                 BackgroundColor3 = Theme.Card,
                 LayoutOrder = self._order,
                 Parent = Page
@@ -1235,8 +1329,8 @@ function DynexAmber:CreateWindow()
                 Parent = Card
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
             local Rail = Create("TextButton", {
-                Size = UDim2.new(1, -26, 0, 6),
-                Position = UDim2.new(0, 13, 0, 36),
+                Size = UDim2.new(1, -28, 0, 6),
+                Position = UDim2.new(0, 14, 0, 38),
                 BackgroundColor3 = Theme.Input,
                 Text = "",
                 AutoButtonColor = false,
@@ -1249,6 +1343,17 @@ function DynexAmber:CreateWindow()
             }, {
                 Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
                 Create("UIGradient", {Color = ColorSequence.new(Theme.Accent, Theme.AccentSecondary)})
+            })
+            local Knob = Create("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.new(1, 0, 0.5, 0),
+                Size = UDim2.new(0, 14, 0, 14),
+                BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                ZIndex = 4,
+                Parent = Fill
+            }, {
+                Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+                Create("UIStroke", {Color = Theme.Accent, Thickness = 2})
             })
             local dragging = false
             local function SetSliderValue(v)
@@ -1265,14 +1370,24 @@ function DynexAmber:CreateWindow()
                 local alpha = math.clamp((input.Position.X - Rail.AbsolutePosition.X) / math.max(1, Rail.AbsoluteSize.X), 0, 1)
                 SetSliderValue(minVal + (maxVal - minVal) * alpha)
             end
+            Rail.MouseEnter:Connect(function()
+                if not dragging then Tween(Knob, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 16, 0, 16)}) end
+            end)
+            Rail.MouseLeave:Connect(function()
+                if not dragging then Tween(Knob, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 14, 0, 14)}) end
+            end)
             Rail.InputBegan:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                     dragging = true
+                    Tween(Knob, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Size = UDim2.new(0, 18, 0, 18)})
                     UpdateFromInput(inp)
                 end
             end)
             UserInputService.InputEnded:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then dragging = false end
+                if dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                    dragging = false
+                    Tween(Knob, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Size = UDim2.new(0, 14, 0, 14)})
+                end
             end)
             UserInputService.InputChanged:Connect(function(inp)
                 if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
