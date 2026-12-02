@@ -1888,7 +1888,7 @@ function DynexHub:CreateWindow(cfg)
     end
 
     local BioBox = Create("Frame", {
-        Size = UDim2.new(1, -36, 0, 126),
+        Size = UDim2.new(1, -36, 0, 94),
         Position = UDim2.new(0, 18, 0, 204),
         BackgroundColor3 = Window._theme.Input,
         Parent = AboutCard
@@ -1912,9 +1912,41 @@ function DynexHub:CreateWindow(cfg)
         TextYAlignment = Enum.TextYAlignment.Top, Parent = BioBox
     })
 
+    local DiscordUrl = "https://discord.gg/BWME8cwypr"
+    local DiscordRow = Create("TextButton", {
+        Size = UDim2.new(1, -36, 0, 40),
+        Position = UDim2.new(0, 18, 1, -100),
+        BackgroundColor3 = Window._theme.Glass,
+        Text = "", AutoButtonColor = false, Parent = AboutCard
+    })
+    local _, DiscordRowStroke = ApplyLiquidGlass(DiscordRow, 12, Window._theme.AccentLight, 0.55)
+    local DiscordIcon = Create("ImageLabel", {
+        Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 14, 0.5, -9),
+        BackgroundTransparency = 1, ImageColor3 = Window._theme.Accent, Parent = DiscordRow
+    })
+    ApplyIcon(DiscordIcon, "message-circle")
+    local DiscordLbl = Create("TextLabel", {
+        Size = UDim2.new(0, 90, 1, 0), Position = UDim2.new(0, 40, 0, 0),
+        BackgroundTransparency = 1, FontFace = FontBold, Text = "Discord",
+        TextSize = 14, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = DiscordRow
+    })
+    local DiscordUrlLbl = Create("TextLabel", {
+        Size = UDim2.new(1, -142, 1, 0), Position = UDim2.new(0, 128, 0, 0),
+        BackgroundTransparency = 1, FontFace = FontRegular,
+        Text = "discord.gg/BWME8cwypr",
+        TextSize = 13, TextColor3 = Window._theme.SubText,
+        TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = DiscordRow
+    })
+    DiscordRow.MouseEnter:Connect(function() Tween(DiscordRow, 0.14, nil, nil, {BackgroundColor3 = Window._theme.GlassHover}) end)
+    DiscordRow.MouseLeave:Connect(function() Tween(DiscordRow, 0.14, nil, nil, {BackgroundColor3 = Window._theme.Glass}) end)
+    DiscordRow.MouseButton1Click:Connect(function()
+        pcall(function() if setclipboard then setclipboard(DiscordUrl) end end)
+        Window:Notify({Title = "Discord Copied", Content = DiscordUrl, Type = "success", Duration = 2.5})
+    end)
+
     local WebRow = Create("TextButton", {
-        Size = UDim2.new(1, -36, 0, 44),
-        Position = UDim2.new(0, 18, 1, -56),
+        Size = UDim2.new(1, -36, 0, 40),
+        Position = UDim2.new(0, 18, 1, -54),
         BackgroundColor3 = Window._theme.Glass,
         Text = "", AutoButtonColor = false, Parent = AboutCard
     })
@@ -2429,6 +2461,11 @@ function DynexHub:CreateWindow(cfg)
         BioStroke.Color = th.Stroke
         BioHeader.TextColor3 = th.Accent
         BioText.TextColor3 = th.Text
+        DiscordRow.BackgroundColor3 = th.Glass
+        DiscordRowStroke.Color = th.AccentLight
+        DiscordIcon.ImageColor3 = th.Accent
+        DiscordLbl.TextColor3 = th.Text
+        DiscordUrlLbl.TextColor3 = th.SubText
         WebRow.BackgroundColor3 = th.Glass
         WebRowStroke.Color = th.AccentLight
         WebIcon.ImageColor3 = th.Accent
