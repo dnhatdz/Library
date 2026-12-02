@@ -867,6 +867,7 @@ function DynexHub:CreateWindow(cfg)
         ZIndex = 8,
         Parent = TrTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local VERCEL_TRANSLATE_URL = "https://dynexprotector.vercel.app/api/translate"
     local function requestTranslateUrl(url)
         local req = (syn and syn.request) or (http and http.request) or http_request or request or fluxus_request
         if type(req) == "function" then
@@ -886,6 +887,29 @@ function DynexHub:CreateWindow(cfg)
             return body, false
         end
         return nil, true
+    end
+    local function translateBatchViaVercel(texts, tl)
+        local req = (syn and syn.request) or (http and http.request) or http_request or request or fluxus_request
+        if type(req) ~= "function" then return nil end
+        local okEnc, payload = pcall(function()
+            return HttpSvc:JSONEncode({ tl = tl, texts = texts })
+        end)
+        if not okEnc or type(payload) ~= "string" then return nil end
+        local okR, res = pcall(req, {
+            Url = VERCEL_TRANSLATE_URL,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = payload
+        })
+        if not okR or type(res) ~= "table" then return nil end
+        local status = tonumber(res.StatusCode or res.Status or 0) or 0
+        if (status == 0 or status == 200) and type(res.Body) == "string" and res.Body ~= "" then
+            local okJ, parsed = pcall(HttpSvc.JSONDecode, HttpSvc, res.Body)
+            if okJ and type(parsed) == "table" and parsed.ok == true and type(parsed.results) == "table" then
+                return parsed.results
+            end
+        end
+        return nil
     end
     local function translateViaGoogle(text, tl)
         Window._translateCache[tl] = Window._translateCache[tl] or {}
@@ -933,11 +957,40 @@ function DynexHub:CreateWindow(cfg)
         task.spawn(function()
             local dirtyCount = 0
             local failCount = 0
-            while (#trQueue > 0 or trActive > 0) and Window._autoTranslate do
-                while trActive < TR_MAX_PARALLEL and #trQueue > 0 and Window._autoTranslate do
+            while #trQueue > 0 and Window._autoTranslate do
+                local batch = {}
+                local batchTexts = {}
+                local batchTl = trQueue[1] and trQueue[1].tl or getTargetLocale()
+                while #batch < 30 and #trQueue > 0 and trQueue[1].tl == batchTl do
                     local item = table.remove(trQueue, 1)
-                    trActive = trActive + 1
-                    task.spawn(function()
+                    table.insert(batch, item)
+                    table.insert(batchTexts, item.orig)
+                end
+
+                local okBatch, batchRes = pcall(translateBatchViaVercel, batchTexts, batchTl)
+                if okBatch and type(batchRes) == "table" and #batchRes == #batch then
+                    Window._translateCache[batchTl] = Window._translateCache[batchTl] or {}
+                    for idx, item in ipairs(batch) do
+                        local res = batchRes[idx]
+                        local targets = trPendingByKey[item.key]
+                        trPendingByKey[item.key] = nil
+                        if type(res) == "string" and res ~= "" then
+                            Window._translateCache[batchTl][item.orig] = res
+                            dirtyCount = dirtyCount + 1
+                            if Window._autoTranslate and targets then
+                                for _, targetObj in ipairs(targets) do
+                                    if targetObj and targetObj.Parent then
+                                        targetObj.Text = res
+                                    end
+                                end
+                            end
+                        else
+                            failCount = failCount + 1
+                        end
+                    end
+                else
+                    for _, item in ipairs(batch) do
+                        if not Window._autoTranslate then break end
                         local okCall, res = pcall(translateViaGoogle, item.orig, item.tl)
                         local targets = trPendingByKey[item.key]
                         trPendingByKey[item.key] = nil
@@ -951,8 +1004,7 @@ function DynexHub:CreateWindow(cfg)
                         else
                             failCount = failCount + 1
                         end
-                        trActive = trActive - 1
-                    end)
+                    end
                 end
                 task.wait(0.05)
             end
