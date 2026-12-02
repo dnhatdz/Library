@@ -959,8 +959,14 @@ function DynexHub:CreateWindow(cfg)
             trWorkerRunning = false
             if dirtyCount > 0 then
                 saveTranslateCache()
-            elseif failCount > 0 and Window._autoTranslate and Window.Notify then
-                Window:Notify({Title = "Auto Translate", Content = "Translate API failed (" .. tostring(failCount) .. " items).", Type = "warning", Duration = 4})
+            end
+            if Window._autoTranslate and Window.Notify then
+                Window:Notify({
+                    Title = "Auto Translate",
+                    Content = string.format("Done (%s): %d OK, %d failed", tostring(getTargetLocale()), dirtyCount, failCount),
+                    Type = (dirtyCount > 0) and "success" or "warning",
+                    Duration = 4
+                })
             end
         end)
     end
@@ -1037,7 +1043,7 @@ function DynexHub:CreateWindow(cfg)
                 if tl == "en" then
                     Window:Notify({Title = "Auto Translate", Content = "Detected locale is English (en). Change Roblox language to translate.", Type = "warning", Duration = 4})
                 else
-                    Window:Notify({Title = "Auto Translate", Content = "Translating UI to: " .. tostring(tl), Type = "info", Duration = 3})
+                    Window:Notify({Title = "Auto Translate", Content = string.format("Translating %d text(s) to: %s", #trQueue, tostring(tl)), Type = "info", Duration = 3})
                 end
             else
                 Window:Notify({Title = "Auto Translate", Content = "Restored original English UI.", Type = "info", Duration = 2.5})
