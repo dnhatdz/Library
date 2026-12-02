@@ -2654,8 +2654,28 @@ function DynexHub:CreateWindow(cfg)
                 BackgroundTransparency = 1, ImageColor3 = Window._theme.SubText, Parent = Header
             })
             ApplyIcon(Chev, "chevron-down")
+            local searchQuery = ""
+            local SearchWrap = Create("Frame", {
+                Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 0, 48),
+                BackgroundColor3 = Window._theme.Input, Parent = Card
+            }, {
+                Create("UICorner", {CornerRadius = UDim.new(0, 7)}),
+                Create("UIStroke", {Color = Window._theme.Border, Thickness = 1, Transparency = 0.45})
+            })
+            local SearchIcon = Create("ImageLabel", {
+                Size = UDim2.new(0, 13, 0, 13), Position = UDim2.new(0, 9, 0.5, -6.5),
+                BackgroundTransparency = 1, ImageColor3 = Window._theme.SubText, Parent = SearchWrap
+            })
+            ApplyIcon(SearchIcon, "search")
+            local SearchBox = Create("TextBox", {
+                Size = UDim2.new(1, -30, 1, 0), Position = UDim2.new(0, 26, 0, 0),
+                BackgroundTransparency = 1, FontFace = FontRegular,
+                PlaceholderText = "Tìm kiếm...", PlaceholderColor3 = Window._theme.SubText,
+                Text = "", TextSize = 13, TextColor3 = Window._theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Parent = SearchWrap
+            })
             local List = Create("ScrollingFrame", {
-                Size = UDim2.new(1, -16, 0, 118), Position = UDim2.new(0, 8, 0, 48),
+                Size = UDim2.new(1, -16, 0, 122), Position = UDim2.new(0, 8, 0, 82),
                 BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
                 ScrollBarImageColor3 = Window._theme.Accent, AutomaticCanvasSize = Enum.AutomaticSize.Y,
                 CanvasSize = UDim2.new(0, 0, 0, 0), Parent = Card
@@ -2675,41 +2695,49 @@ function DynexHub:CreateWindow(cfg)
                 for _, c in ipairs(List:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
                 for _, o in ipairs(opts) do
                     local s = tostring(o)
-                    local chosen = isMulti and (selected[s] == true) or (selected == s)
-                    local b = Create("TextButton", {
-                        Size = UDim2.new(1, -4, 0, 28), BackgroundColor3 = chosen and th.AccentDark or th.Input,
-                        FontFace = chosen and FontBold or FontRegular, Text = "   " .. s,
-                        TextSize = 13, TextColor3 = chosen and th.AccentLight or th.Text,
-                        TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, Parent = List
-                    }, {Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
-                    b.MouseButton1Click:Connect(function()
-                        if isMulti then
-                            selected[s] = not selected[s]
-                            UpdateText(); Rebuild()
-                            local out = {}; for k, v in pairs(selected) do if v then table.insert(out, k) end end
-                            if flag then Window._flags[flag] = out end
-                            task.spawn(cb, out)
-                        else
-                            selected = s
-                            if flag then Window._flags[flag] = selected end
-                            UpdateText(); Rebuild()
-                            open = false
-                            Tween(Chev, 0.2, nil, nil, {Rotation = 0})
-                            Tween(Card, 0.22, nil, nil, {Size = UDim2.new(1, 0, 0, 44)})
-                            task.spawn(cb, selected)
-                        end
-                    end)
+                    if searchQuery == "" or string.find(string.lower(s), searchQuery, 1, true) then
+                        local chosen = isMulti and (selected[s] == true) or (selected == s)
+                        local b = Create("TextButton", {
+                            Size = UDim2.new(1, -4, 0, 28), BackgroundColor3 = chosen and th.AccentDark or th.Input,
+                            FontFace = chosen and FontBold or FontRegular, Text = "   " .. s,
+                            TextSize = 13, TextColor3 = chosen and th.AccentLight or th.Text,
+                            TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, Parent = List
+                        }, {Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
+                        b.MouseButton1Click:Connect(function()
+                            if isMulti then
+                                selected[s] = not selected[s]
+                                UpdateText(); Rebuild()
+                                local out = {}; for k, v in pairs(selected) do if v then table.insert(out, k) end end
+                                if flag then Window._flags[flag] = out end
+                                task.spawn(cb, out)
+                            else
+                                selected = s
+                                if flag then Window._flags[flag] = selected end
+                                UpdateText(); Rebuild()
+                                open = false
+                                Tween(Chev, 0.2, nil, nil, {Rotation = 0})
+                                Tween(Card, 0.22, nil, nil, {Size = UDim2.new(1, 0, 0, 44)})
+                                task.spawn(cb, selected)
+                            end
+                        end)
+                    end
                 end
             end
+            SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+                searchQuery = string.lower(SearchBox.Text or "")
+                Rebuild()
+            end)
             UpdateText(); Rebuild()
             Header.MouseButton1Click:Connect(function()
                 open = not open
                 Tween(Chev, 0.2, nil, nil, {Rotation = open and 180 or 0})
-                Tween(Card, 0.24, nil, nil, {Size = UDim2.new(1, 0, 0, open and math.min(176, 54 + #opts * 32) or 44)})
+                Tween(Card, 0.24, nil, nil, {Size = UDim2.new(1, 0, 0, open and math.min(210, 88 + #opts * 32) or 44)})
             end)
             Window:OnThemeChange(function(th)
                 Card.BackgroundColor3 = th.Glass; Stroke.Color = th.AccentLight; TLbl.TextColor3 = th.Text
                 SelLbl.TextColor3 = th.Accent; Chev.ImageColor3 = th.SubText; List.ScrollBarImageColor3 = th.Accent
+                SearchWrap.BackgroundColor3 = th.Input; SearchIcon.ImageColor3 = th.SubText
+                SearchBox.TextColor3 = th.Text; SearchBox.PlaceholderColor3 = th.SubText
                 Rebuild()
             end)
             local function SetDropdownValue(val)
