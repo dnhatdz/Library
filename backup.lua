@@ -763,14 +763,53 @@ function DynexHub:CreateWindow(cfg)
     Window._translateCache = Window._translateCache or {}
     local LocService = game:GetService("LocalizationService")
     local HttpSvc = game:GetService("HttpService")
+    local PlayersSvc = game:GetService("Players")
+    local TR_CACHE_FILE = "dynex_translate_cache.json"
+    do
+        if type(readfile) == "function" then
+            local okR, raw = pcall(readfile, TR_CACHE_FILE)
+            if okR and type(raw) == "string" and raw ~= "" then
+                local okJ, decoded = pcall(function() return HttpSvc:JSONDecode(raw) end)
+                if okJ and type(decoded) == "table" then
+                    Window._translateCache = decoded
+                end
+            end
+        end
+    end
+    local function saveTranslateCache()
+        if type(writefile) == "function" then
+            pcall(function()
+                writefile(TR_CACHE_FILE, HttpSvc:JSONEncode(Window._translateCache))
+            end)
+        end
+    end
     local function getTargetLocale()
         local raw = ""
-        pcall(function() raw = tostring(LocService.RobloxLocaleId or "") end)
+        pcall(function()
+            local lp = PlayersSvc.LocalPlayer
+            if lp then
+                local tr = LocService:GetTranslatorForPlayer(lp)
+                if tr and tr.LocaleId and tr.LocaleId ~= "" then
+                    raw = tostring(tr.LocaleId)
+                end
+            end
+        end)
         if raw == "" then
-            pcall(function() raw = tostring(game:GetService("Players").LocalPlayer.LocaleId or "en-us") end)
+            pcall(function() raw = tostring(LocService.RobloxLocaleId or "") end)
+        end
+        if raw == "" then
+            pcall(function() raw = tostring((PlayersSvc.LocalPlayer and PlayersSvc.LocalPlayer.LocaleId) or "") end)
+        end
+        if raw == "" then
+            pcall(function() raw = tostring(LocService.SystemLocaleId or "en-us") end)
         end
         raw = string.lower(raw)
-        if string.sub(raw, 1, 2) == "zh" then return raw == "zh-tw" and "zh-TW" or "zh-CN" end
+        if string.sub(raw, 1, 2) == "zh" then
+            if string.find(raw, "tw", 1, true) or string.find(raw, "hant", 1, true) or string.find(raw, "hk", 1, true) then
+                return "zh-TW"
+            end
+            return "zh-CN"
+        end
         return string.match(raw, "^([a-z]+)") or "en"
     end
     local TranslateBtn = Create("TextButton", {
@@ -816,57 +855,110 @@ function DynexHub:CreateWindow(cfg)
         ZIndex = 8,
         Parent = TrTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
-    local function httpGetUrl(url)
-        local ok, body = pcall(function() return game:HttpGet(url) end)
-        if ok and type(body) == "string" and body ~= "" then return body end
-        local req = request or http_request or (syn and syn.request)
+    local function requestTranslateUrl(url)
+        local req = http_request or request or (syn and syn.request) or fluxus_request
         if type(req) == "function" then
             local okR, res = pcall(req, {Url = url, Method = "GET"})
-            if okR and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
-                return res.Body
+            if not okR or type(res) ~= "table" then return nil, true end
+            local status = tonumber(res.StatusCode or res.Status or 0) or 0
+            if status == 429 or status >= 500 or (status ~= 0 and status ~= 200) then
+                return nil, true
             end
+            if type(res.Body) == "string" and res.Body ~= "" then
+                return res.Body, false
+            end
+            return nil, true
         end
-        return nil
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" and body ~= "" then
+            return body, false
+        end
+        return nil, true
     end
     local function translateViaGoogle(text, tl)
         Window._translateCache[tl] = Window._translateCache[tl] or {}
         if Window._translateCache[tl][text] then return Window._translateCache[tl][text] end
         local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. HttpSvc:UrlEncode(tl) .. "&dt=t&q=" .. HttpSvc:UrlEncode(text)
-        local body = httpGetUrl(url)
-        if body then
-            local okJ, parsed = pcall(function() return HttpSvc:JSONDecode(body) end)
-            if okJ and type(parsed) == "table" and type(parsed[1]) == "table" then
-                local out = {}
-                for _, seg in ipairs(parsed[1]) do
-                    if type(seg) == "table" and type(seg[1]) == "string" then
-                        table.insert(out, seg[1])
+        for attempt = 1, 3 do
+            local body, shouldRetry = requestTranslateUrl(url)
+            if body then
+                local okJ, parsed = pcall(function() return HttpSvc:JSONDecode(body) end)
+                if okJ and type(parsed) == "table" and type(parsed[1]) == "table" then
+                    local out = {}
+                    for _, seg in ipairs(parsed[1]) do
+                        if type(seg) == "table" and type(seg[1]) == "string" then
+                            table.insert(out, seg[1])
+                        end
                     end
-                end
-                local joined = table.concat(out, "")
-                if joined ~= "" then
-                    Window._translateCache[tl][text] = joined
-                    return joined
+                    local joined = table.concat(out, "")
+                    if joined ~= "" then
+                        Window._translateCache[tl][text] = joined
+                        return joined
+                    end
+                    return nil
                 end
             end
+            if not shouldRetry then break end
+            task.wait(0.45 * attempt)
         end
         return nil
     end
+    local function shouldTranslateObj(obj)
+        if not obj or not obj.Parent then return false end
+        if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return false end
+        if obj == TranslateBtn or obj == HideProfileBtn or obj == TitleLbl or obj == SubTitleLbl then return false end
+        if obj:IsDescendantOf(TranslateBtn) or obj:IsDescendantOf(HideProfileBtn) then return false end
+        return true
+    end
+    local trQueue = {}
+    local trQueuedSet = {}
+    local trWorkerRunning = false
+    local trActive = 0
+    local TR_MAX_PARALLEL = 5
+    local function ensureTranslateWorker()
+        if trWorkerRunning then return end
+        trWorkerRunning = true
+        task.spawn(function()
+            local dirtyCount = 0
+            while (#trQueue > 0 or trActive > 0) and Window._autoTranslate do
+                while trActive < TR_MAX_PARALLEL and #trQueue > 0 and Window._autoTranslate do
+                    local item = table.remove(trQueue, 1)
+                    trQueuedSet[item.obj] = nil
+                    trActive = trActive + 1
+                    task.spawn(function()
+                        local res = translateViaGoogle(item.orig, item.tl)
+                        if res and Window._autoTranslate and item.obj.Parent then
+                            item.obj.Text = res
+                            dirtyCount = dirtyCount + 1
+                        end
+                        trActive = trActive - 1
+                    end)
+                end
+                task.wait(0.05)
+            end
+            trWorkerRunning = false
+            if dirtyCount > 0 then
+                saveTranslateCache()
+            end
+        end)
+    end
     local function translateOneObj(obj, enable, tl)
-        if not obj or not obj.Parent then return end
-        if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
-        if obj == TranslateBtn or obj == TitleLbl or obj == SubTitleLbl then return end
+        if not shouldTranslateObj(obj) then return end
         if enable then
             if obj:GetAttribute("OrigText") == nil then
                 obj:SetAttribute("OrigText", obj.Text)
             end
             local orig = obj:GetAttribute("OrigText")
             if type(orig) == "string" and #orig > 1 and tonumber(orig) == nil then
-                task.spawn(function()
-                    local res = translateViaGoogle(orig, tl)
-                    if res and Window._autoTranslate and obj.Parent then
-                        obj.Text = res
-                    end
-                end)
+                Window._translateCache[tl] = Window._translateCache[tl] or {}
+                local cached = Window._translateCache[tl][orig]
+                if cached then
+                    obj.Text = cached
+                elseif not trQueuedSet[obj] then
+                    trQueuedSet[obj] = true
+                    table.insert(trQueue, {obj = obj, orig = orig, tl = tl})
+                    ensureTranslateWorker()
+                end
             end
         else
             local orig = obj:GetAttribute("OrigText")
@@ -876,15 +968,19 @@ function DynexHub:CreateWindow(cfg)
         end
     end
     local function applyAutoTranslate(enable)
-        local root = MainFrame or Topbar.Parent
+        local root = ScreenGui or MainFrame or Topbar.Parent
         if not root then return end
+        if not enable then
+            table.clear(trQueue)
+            table.clear(trQueuedSet)
+        end
         local tl = getTargetLocale()
         for _, obj in ipairs(root:GetDescendants()) do
             translateOneObj(obj, enable, tl)
         end
     end
     do
-        local root = MainFrame or Topbar.Parent
+        local root = ScreenGui or MainFrame or Topbar.Parent
         if root then
             root.DescendantAdded:Connect(function(obj)
                 if Window._autoTranslate then
