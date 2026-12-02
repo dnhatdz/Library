@@ -816,12 +816,24 @@ function DynexHub:CreateWindow(cfg)
         ZIndex = 8,
         Parent = TrTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local function httpGetUrl(url)
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" and body ~= "" then return body end
+        local req = request or http_request or (syn and syn.request)
+        if type(req) == "function" then
+            local okR, res = pcall(req, {Url = url, Method = "GET"})
+            if okR and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
+                return res.Body
+            end
+        end
+        return nil
+    end
     local function translateViaGoogle(text, tl)
         Window._translateCache[tl] = Window._translateCache[tl] or {}
         if Window._translateCache[tl][text] then return Window._translateCache[tl][text] end
         local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. HttpSvc:UrlEncode(tl) .. "&dt=t&q=" .. HttpSvc:UrlEncode(text)
-        local ok, body = pcall(function() return game:HttpGet(url) end)
-        if ok and type(body) == "string" and body ~= "" then
+        local body = httpGetUrl(url)
+        if body then
             local okJ, parsed = pcall(function() return HttpSvc:JSONDecode(body) end)
             if okJ and type(parsed) == "table" and type(parsed[1]) == "table" then
                 local out = {}
@@ -839,32 +851,50 @@ function DynexHub:CreateWindow(cfg)
         end
         return nil
     end
+    local function translateOneObj(obj, enable, tl)
+        if not obj or not obj.Parent then return end
+        if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
+        if obj == TranslateBtn or obj == TitleLbl or obj == SubTitleLbl then return end
+        if enable then
+            if obj:GetAttribute("OrigText") == nil then
+                obj:SetAttribute("OrigText", obj.Text)
+            end
+            local orig = obj:GetAttribute("OrigText")
+            if type(orig) == "string" and #orig > 1 and tonumber(orig) == nil then
+                task.spawn(function()
+                    local res = translateViaGoogle(orig, tl)
+                    if res and Window._autoTranslate and obj.Parent then
+                        obj.Text = res
+                    end
+                end)
+            end
+        else
+            local orig = obj:GetAttribute("OrigText")
+            if type(orig) == "string" then
+                obj.Text = orig
+            end
+        end
+    end
     local function applyAutoTranslate(enable)
         local root = MainFrame or Topbar.Parent
         if not root then return end
         local tl = getTargetLocale()
         for _, obj in ipairs(root:GetDescendants()) do
-            if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) and obj ~= TranslateBtn then
-                if enable then
-                    if obj:GetAttribute("OrigText") == nil then
-                        obj:SetAttribute("OrigText", obj.Text)
-                    end
-                    local orig = obj:GetAttribute("OrigText")
-                    if type(orig) == "string" and orig ~= "" and #orig > 1 then
-                        task.spawn(function()
-                            local res = translateViaGoogle(orig, tl)
-                            if res and Window._autoTranslate and obj.Parent then
-                                obj.Text = res
-                            end
-                        end)
-                    end
-                else
-                    local orig = obj:GetAttribute("OrigText")
-                    if type(orig) == "string" then
-                        obj.Text = orig
-                    end
+            translateOneObj(obj, enable, tl)
+        end
+    end
+    do
+        local root = MainFrame or Topbar.Parent
+        if root then
+            root.DescendantAdded:Connect(function(obj)
+                if Window._autoTranslate then
+                    task.defer(function()
+                        if Window._autoTranslate then
+                            translateOneObj(obj, true, getTargetLocale())
+                        end
+                    end)
                 end
-            end
+            end)
         end
     end
     TranslateBtn.MouseButton1Click:Connect(function()
@@ -880,8 +910,12 @@ function DynexHub:CreateWindow(cfg)
     end)
     task.defer(function()
         if TitleLbl and TitleLbl.Parent and HideProfileBtn and HideProfileBtn.Parent then
-            local xOff = 66 + math.clamp(TitleLbl.TextBounds.X, 72, 138) + 14
+            local titleW = math.max(TitleLbl.TextBounds.X, SubTitleLbl.TextBounds.X, 145)
+            local xOff = 66 + math.clamp(titleW, 145, 220) + 16
             HideProfileBtn.Position = UDim2.new(0, xOff, 0.5, 0)
+            if TranslateBtn and TranslateBtn.Parent then
+                TranslateBtn.Position = UDim2.new(0, xOff + 80, 0.5, 0)
+            end
         end
     end)
 
