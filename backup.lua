@@ -511,7 +511,7 @@ function DynexHub:CreateWindow(cfg)
     local WinSize = cfg.Size or DEFAULT_SIZE
     local MinimizeKey = cfg.MinimizeKey or DEFAULT_KEY
     local ConfigFolder = tostring(cfg.ConfigFolder or "DynexHubConfigs")
-    local LogoSource = cfg.Logo or ""
+    local LogoSource = (cfg.Logo and cfg.Logo ~= "") and cfg.Logo or "https://dynexprotector.vercel.app/logo.png"
     local WebsiteUrl = tostring(cfg.Website or "https://dynexprotector.vercel.app/")
     local DevName = tostring(cfg.DevName or "DYNEX HUB")
     local DevRole = tostring(cfg.DevRole or "Dynex Hub  •  Best Script Roblox 2026")
@@ -663,7 +663,7 @@ function DynexHub:CreateWindow(cfg)
         Create("TextLabel", {
             Size = UDim2.new(1, -32, 0, 16), Position = UDim2.new(0, 16, 0, 56),
             BackgroundTransparency = 1, FontFace = FontRegular, Text = "BEST SCRIPT ROBLOX 2026  •  DEV: " .. string.upper(DevName),
-            TextSize = 10, TextColor3 = th.SubText, ZIndex = 52, Parent = Intro
+            TextSize = 12, TextColor3 = th.SubText, ZIndex = 52, Parent = Intro
         })
         local LoadRail = Create("Frame", {
             Size = UDim2.new(1, -48, 0, 4), Position = UDim2.new(0, 24, 1, -24),
@@ -704,12 +704,12 @@ function DynexHub:CreateWindow(cfg)
     local TitleLbl = Create("TextLabel", {
         Size = UDim2.new(0, 135, 0, 20), Position = UDim2.new(0, 66, 0, 13),
         BackgroundTransparency = 1, FontFace = FontBold, Text = string.upper(TitleText),
-        TextSize = 15, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
+        TextSize = 17, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
     })
     local SubTitleLbl = Create("TextLabel", {
         Size = UDim2.new(0, 135, 0, 14), Position = UDim2.new(0, 66, 0, 33),
         BackgroundTransparency = 1, FontFace = FontBold, Text = string.upper(Window._themeName),
-        TextSize = 10, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
+        TextSize = 12, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, Parent = Topbar
     })
 
     -- HIDE PROFILE SLIDING TOGGLE (NEXT TO TITLE)
@@ -833,7 +833,7 @@ function DynexHub:CreateWindow(cfg)
         local b = Create("TextButton", {
             Size = UDim2.new(0, 88, 1, 0), Position = UDim2.new(0, def.X, 0, 0),
             BackgroundTransparency = 1, FontFace = FontBold, Text = def.Label,
-            TextSize = 11, TextColor3 = def.Id == "Home" and Color3.fromRGB(255, 255, 255) or Window._theme.SubText,
+            TextSize = 13, TextColor3 = def.Id == "Home" and Color3.fromRGB(255, 255, 255) or Window._theme.SubText,
             ZIndex = 2, Parent = PillBar
         })
         b.MouseButton1Click:Connect(function() SwitchView(def.Id) end)
@@ -867,7 +867,7 @@ function DynexHub:CreateWindow(cfg)
     local WelcomeSub = Create("TextLabel", {
         Size = UDim2.new(1, -106, 0, 14), Position = UDim2.new(0, 94, 0, 22),
         BackgroundTransparency = 1, FontFace = FontBold, Text = "WELCOME BACK",
-        TextSize = 10, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
+        TextSize = 12, TextColor3 = Window._theme.Accent, TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 2, Parent = ProfileCard
     })
     local PlayerNameLbl = Create("TextLabel", {
@@ -881,7 +881,7 @@ function DynexHub:CreateWindow(cfg)
         Size = UDim2.new(1, -106, 0, 16), Position = UDim2.new(0, 94, 0, 66),
         BackgroundTransparency = 1, FontFace = FontRegular,
         Text = string.format("@%s  •  %s", LocalPlayer.Name, placeNameStr),
-        TextSize = 11, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left,
+        TextSize = 13, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = ProfileCard
     })
     task.spawn(function()
@@ -951,7 +951,7 @@ function DynexHub:CreateWindow(cfg)
         BackgroundTransparency = 1,
         FontFace = FontBold,
         Text = "PROFILE HIDDEN",
-        TextSize = 11,
+        TextSize = 13,
         TextColor3 = Window._theme.Text,
         TextTransparency = Window._hideProfile and 0 or 1,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -964,7 +964,7 @@ function DynexHub:CreateWindow(cfg)
         BackgroundTransparency = 1,
         FontFace = FontRegular,
         Text = "Streamer mode active",
-        TextSize = 9,
+        TextSize = 11,
         TextColor3 = Window._theme.SubText,
         TextTransparency = Window._hideProfile and 0 or 1,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1042,12 +1042,12 @@ function DynexHub:CreateWindow(cfg)
     local StatsHeader = Create("TextLabel", {
         Size = UDim2.new(1, -28, 0, 16), Position = UDim2.new(0, 14, 0, 12),
         BackgroundTransparency = 1, FontFace = FontBold, Text = "LIVE TELEMETRY",
-        TextSize = 10, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = StatsCard
+        TextSize = 12, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = StatsCard
     })
     local UptimeBadge = Create("TextLabel", {
         Size = UDim2.new(0, 64, 0, 18), Position = UDim2.new(1, -76, 0, 11),
         BackgroundColor3 = Window._theme.Input, FontFace = FontBold, Text = "00:00",
-        TextSize = 10, TextColor3 = Window._theme.Accent, Parent = StatsCard
+        TextSize = 12, TextColor3 = Window._theme.Accent, Parent = StatsCard
     }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
 
     local TelemetryGrid = Create("Frame", {
@@ -1064,12 +1064,12 @@ function DynexHub:CreateWindow(cfg)
         local vLbl = Create("TextLabel", {
             Size = UDim2.new(1, -8, 0, 22), Position = UDim2.new(0, 4, 0, 10),
             BackgroundTransparency = 1, FontFace = FontBold, Text = initVal,
-            TextSize = 15, TextColor3 = Window._theme.Text, Parent = box
+            TextSize = 17, TextColor3 = Window._theme.Text, Parent = box
         })
         local kLbl = Create("TextLabel", {
             Size = UDim2.new(1, -8, 0, 14), Position = UDim2.new(0, 4, 0, 34),
             BackgroundTransparency = 1, FontFace = FontRegular, Text = label,
-            TextSize = 9, TextColor3 = Window._theme.SubText, Parent = box
+            TextSize = 11, TextColor3 = Window._theme.SubText, Parent = box
         })
         table.insert(statBoxes, {box = box, stroke = st, v = vLbl, k = kLbl})
         return vLbl
@@ -1238,19 +1238,19 @@ function DynexHub:CreateWindow(cfg)
             Create("TextLabel", {
                 Size = UDim2.new(1, -146, 0, 20), Position = UDim2.new(0, 64, 0, 12),
                 BackgroundTransparency = 1, FontFace = FontBold, RichText = true,
-                Text = titleText, TextSize = 13, TextColor3 = th.Text,
+                Text = titleText, TextSize = 15, TextColor3 = th.Text,
                 TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
             })
             Create("TextLabel", {
                 Size = UDim2.new(1, -146, 0, 16), Position = UDim2.new(0, 64, 0, 34),
                 BackgroundTransparency = 1, FontFace = FontRegular, Text = item.Sub or "",
-                TextSize = 10, TextColor3 = th.SubText, TextXAlignment = Enum.TextXAlignment.Left,
+                TextSize = 12, TextColor3 = th.SubText, TextXAlignment = Enum.TextXAlignment.Left,
                 TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
             })
             Create("TextLabel", {
                 Size = UDim2.new(0, 74, 1, 0), Position = UDim2.new(1, -86, 0, 0),
                 BackgroundTransparency = 1, FontFace = FontBold, Text = item.Meta or "",
-                TextSize = 11, TextColor3 = th.Accent, TextXAlignment = Enum.TextXAlignment.Right, Parent = row
+                TextSize = 13, TextColor3 = th.Accent, TextXAlignment = Enum.TextXAlignment.Right, Parent = row
             })
 
             row.MouseEnter:Connect(function() Tween(row, 0.14, nil, nil, {BackgroundColor3 = Window._theme.GlassHover}) end)
@@ -1341,7 +1341,7 @@ function DynexHub:CreateWindow(cfg)
             Size = UDim2.new(1 / #homeTabDefs, 0, 1, 0),
             Position = UDim2.new((i - 1) / #homeTabDefs, 0, 0, 0),
             BackgroundTransparency = 1, FontFace = FontBold, Text = label,
-            TextSize = 11, TextColor3 = (i == 1) and Color3.fromRGB(255, 255, 255) or Window._theme.SubText,
+            TextSize = 13, TextColor3 = (i == 1) and Color3.fromRGB(255, 255, 255) or Window._theme.SubText,
             ZIndex = 2, Parent = HomeTabsBar
         })
         btn.MouseButton1Click:Connect(function() SelectHomeTab(i, false) end)
@@ -1404,7 +1404,7 @@ function DynexHub:CreateWindow(cfg)
     local SearchInput = Create("TextBox", {
         Size = UDim2.new(1, -34, 1, 0), Position = UDim2.new(0, 30, 0, 0),
         BackgroundTransparency = 1, FontFace = FontRegular, PlaceholderText = "Search features...",
-        PlaceholderColor3 = Window._theme.SubText, Text = "", TextSize = 11, TextColor3 = Window._theme.Text,
+        PlaceholderColor3 = Window._theme.SubText, Text = "", TextSize = 13, TextColor3 = Window._theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Parent = SearchBar
     })
 
@@ -1493,7 +1493,7 @@ function DynexHub:CreateWindow(cfg)
         Position = UDim2.new(0, 18, 0, 141),
         BackgroundTransparency = 1, FontFace = FontRegular,
         Text = DevRole,
-        TextSize = 11, TextColor3 = Window._theme.SubText,
+        TextSize = 13, TextColor3 = Window._theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Left, Parent = AboutCard
     })
 
@@ -1513,7 +1513,7 @@ function DynexHub:CreateWindow(cfg)
             BackgroundColor3 = isComing and Window._theme.Input or Window._theme.Glass,
             FontFace = FontBold,
             Text = gName,
-            TextSize = 10,
+            TextSize = 12,
             TextColor3 = isComing and Window._theme.SubText or Window._theme.Text,
             AutoButtonColor = false,
             Parent = GameTagsRow
@@ -1550,7 +1550,7 @@ function DynexHub:CreateWindow(cfg)
         Size = UDim2.new(1, -24, 0, 16),
         Position = UDim2.new(0, 14, 0, 10),
         BackgroundTransparency = 1, FontFace = FontBold,
-        Text = "GIỚI THIỆU", TextSize = 10, TextColor3 = Window._theme.Accent,
+        Text = "GIỚI THIỆU", TextSize = 12, TextColor3 = Window._theme.Accent,
         TextXAlignment = Enum.TextXAlignment.Left, Parent = BioBox
     })
     local BioText = Create("TextLabel", {
@@ -1558,7 +1558,7 @@ function DynexHub:CreateWindow(cfg)
         Position = UDim2.new(0, 14, 0, 28),
         BackgroundTransparency = 1, FontFace = FontRegular,
         Text = BioContent,
-        TextSize = 11, TextColor3 = Window._theme.Text,
+        TextSize = 13, TextColor3 = Window._theme.Text,
         TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Top, Parent = BioBox
     })
@@ -1578,13 +1578,13 @@ function DynexHub:CreateWindow(cfg)
     local WebLbl = Create("TextLabel", {
         Size = UDim2.new(0, 90, 1, 0), Position = UDim2.new(0, 40, 0, 0),
         BackgroundTransparency = 1, FontFace = FontBold, Text = "Website",
-        TextSize = 12, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = WebRow
+        TextSize = 14, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = WebRow
     })
     local WebUrlLbl = Create("TextLabel", {
         Size = UDim2.new(1, -142, 1, 0), Position = UDim2.new(0, 128, 0, 0),
         BackgroundTransparency = 1, FontFace = FontRegular,
         Text = string.gsub(WebsiteUrl, "^https?://", ""),
-        TextSize = 11, TextColor3 = Window._theme.SubText,
+        TextSize = 13, TextColor3 = Window._theme.SubText,
         TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = WebRow
     })
     WebRow.MouseEnter:Connect(function() Tween(WebRow, 0.14, nil, nil, {BackgroundColor3 = Window._theme.GlassHover}) end)
@@ -1606,12 +1606,12 @@ function DynexHub:CreateWindow(cfg)
     local QrHeaderLbl = Create("TextLabel", {
         Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 0, 18),
         BackgroundTransparency = 1, FontFace = FontBold, Text = "QR CODE SHARE",
-        TextSize = 11, TextColor3 = Window._theme.Accent, Parent = QrCard
+        TextSize = 13, TextColor3 = Window._theme.Accent, Parent = QrCard
     })
     local QrSubLbl = Create("TextLabel", {
         Size = UDim2.new(1, -24, 0, 14), Position = UDim2.new(0, 12, 0, 36),
         BackgroundTransparency = 1, FontFace = FontRegular, Text = "Scan with phone camera to open",
-        TextSize = 10, TextColor3 = Window._theme.SubText, Parent = QrCard
+        TextSize = 12, TextColor3 = Window._theme.SubText, Parent = QrCard
     })
 
     local QrStage = Create("Frame", {
@@ -1768,7 +1768,7 @@ function DynexHub:CreateWindow(cfg)
         Size = UDim2.new(1, -28, 0, 18), Position = UDim2.new(0, 14, 0, 264),
         BackgroundTransparency = 1, FontFace = FontRegular,
         Text = string.gsub(WebsiteUrl, "^https?://", ""),
-        TextSize = 11, TextColor3 = Window._theme.SubText,
+        TextSize = 13, TextColor3 = Window._theme.SubText,
         TextTruncate = Enum.TextTruncate.AtEnd, Parent = QrCard
     })
 
@@ -1790,7 +1790,7 @@ function DynexHub:CreateWindow(cfg)
     local CopyLbl = Create("TextLabel", {
         Size = UDim2.new(1, 0, 1, 0), Position = UDim2.new(0, 10, 0, 0),
         BackgroundTransparency = 1, FontFace = FontBold, Text = "Copy link",
-        TextSize = 12, TextColor3 = Window._theme.Text, Parent = CopyBtn
+        TextSize = 14, TextColor3 = Window._theme.Text, Parent = CopyBtn
     })
 
     local copyResetToken = 0
@@ -2243,13 +2243,13 @@ function DynexHub:CreateWindow(cfg)
         local TitleLbl = Create("TextLabel", {
             Size = UDim2.new(1, -86, 0, 18), Position = UDim2.new(0, 48, 0, 10),
             BackgroundTransparency = 1, FontFace = FontBold, Text = titleStr,
-            TextSize = 12, TextColor3 = th.Text, TextXAlignment = Enum.TextXAlignment.Left,
+            TextSize = 14, TextColor3 = th.Text, TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd, Parent = Card
         })
         local DescLbl = Create("TextLabel", {
             Size = UDim2.new(1, -86, 0, 16), Position = UDim2.new(0, 48, 0, 28),
             BackgroundTransparency = 1, FontFace = FontRegular, Text = contentStr,
-            TextSize = 10, TextColor3 = th.SubText, TextXAlignment = Enum.TextXAlignment.Left,
+            TextSize = 12, TextColor3 = th.SubText, TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd, Parent = Card
         })
         local XBtn = Create("TextButton", {
@@ -2322,7 +2322,7 @@ function DynexHub:CreateWindow(cfg)
         local TLbl = Create("TextLabel", {
             Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 34, 0, 0),
             BackgroundTransparency = 1, FontFace = FontBold, Text = tabTitle,
-            TextSize = 12, TextColor3 = self._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left,
+            TextSize = 14, TextColor3 = self._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd, Parent = TabBtn
         })
 
@@ -2374,7 +2374,7 @@ function DynexHub:CreateWindow(cfg)
             local sTitle = type(title) == "table" and title.Title or tostring(title or "SECTION")
             local Lbl = Create("TextLabel", {
                 Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, FontFace = FontBold,
-                Text = string.upper(sTitle), TextSize = 11, TextColor3 = Window._theme.Accent,
+                Text = string.upper(sTitle), TextSize = 13, TextColor3 = Window._theme.Accent,
                 TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = self._order, Parent = Page
             })
             Lbl:SetAttribute("SearchKey", sTitle)
@@ -2394,12 +2394,12 @@ function DynexHub:CreateWindow(cfg)
             Card:SetAttribute("SearchKey", pTitle .. " " .. pContent)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 13, 0, 8), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = pTitle, TextSize = 12,
+                FontFace = FontBold, Text = pTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local CLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 13, 0, 27), BackgroundTransparency = 1,
-                FontFace = FontRegular, Text = pContent, TextSize = 10,
+                FontFace = FontRegular, Text = pContent, TextSize = 12,
                 TextColor3 = Window._theme.SubText, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             Window:OnThemeChange(function(th)
@@ -2423,14 +2423,14 @@ function DynexHub:CreateWindow(cfg)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -48, 0, 18), Position = UDim2.new(0, 14, 0, bDesc ~= "" and 8 or 13),
                 BackgroundTransparency = 1, FontFace = FontBold, Text = bTitle,
-                TextSize = 12, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
+                TextSize = 14, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local DLbl = nil
             if bDesc ~= "" then
                 DLbl = Create("TextLabel", {
                     Size = UDim2.new(1, -48, 0, 14), Position = UDim2.new(0, 14, 0, 28),
                     BackgroundTransparency = 1, FontFace = FontRegular, Text = bDesc,
-                    TextSize = 10, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
+                    TextSize = 12, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
                 })
             end
             local Arrow = Create("ImageLabel", {
@@ -2466,14 +2466,14 @@ function DynexHub:CreateWindow(cfg)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -56, 0, 18), Position = UDim2.new(0, 14, 0, tDesc ~= "" and 8 or 13),
                 BackgroundTransparency = 1, FontFace = FontBold, Text = tTitle,
-                TextSize = 12, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
+                TextSize = 14, TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local DLbl = nil
             if tDesc ~= "" then
                 DLbl = Create("TextLabel", {
                     Size = UDim2.new(1, -56, 0, 14), Position = UDim2.new(0, 14, 0, 28),
                     BackgroundTransparency = 1, FontFace = FontRegular, Text = tDesc,
-                    TextSize = 10, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
+                    TextSize = 12, TextColor3 = Window._theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
                 })
             end
             local Box = Create("TextButton", {
@@ -2536,13 +2536,13 @@ function DynexHub:CreateWindow(cfg)
 
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -96, 0, 18), Position = UDim2.new(0, 14, 0, 9), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = sTitle, TextSize = 12,
+                FontFace = FontBold, Text = sTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local ValBadge = Create("TextLabel", {
                 Size = UDim2.new(0, 74, 0, 20), Position = UDim2.new(1, -86, 0, 8),
                 BackgroundColor3 = Window._theme.Input, FontFace = FontBold,
-                Text = tostring(curV) .. suffix, TextSize = 11, TextColor3 = Window._theme.Accent, Parent = Card
+                Text = tostring(curV) .. suffix, TextSize = 13, TextColor3 = Window._theme.Accent, Parent = Card
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
 
             local Rail = Create("TextButton", {
@@ -2641,12 +2641,12 @@ function DynexHub:CreateWindow(cfg)
             local Header = Create("TextButton", {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = "", Parent = Card})
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(0.48, 0, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = dTitle, TextSize = 12,
+                FontFace = FontBold, Text = dTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header
             })
             local SelLbl = Create("TextLabel", {
                 Size = UDim2.new(0.42, -32, 1, 0), Position = UDim2.new(0.52, 0, 0, 0), BackgroundTransparency = 1,
-                FontFace = FontRegular, Text = "", TextSize = 11, TextColor3 = Window._theme.Accent,
+                FontFace = FontRegular, Text = "", TextSize = 13, TextColor3 = Window._theme.Accent,
                 TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = Header
             })
             local Chev = Create("ImageLabel", {
@@ -2679,7 +2679,7 @@ function DynexHub:CreateWindow(cfg)
                     local b = Create("TextButton", {
                         Size = UDim2.new(1, -4, 0, 28), BackgroundColor3 = chosen and th.AccentDark or th.Input,
                         FontFace = chosen and FontBold or FontRegular, Text = "   " .. s,
-                        TextSize = 11, TextColor3 = chosen and th.AccentLight or th.Text,
+                        TextSize = 13, TextColor3 = chosen and th.AccentLight or th.Text,
                         TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, Parent = List
                     }, {Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
                     b.MouseButton1Click:Connect(function()
@@ -2764,7 +2764,7 @@ function DynexHub:CreateWindow(cfg)
             Card:SetAttribute("SearchKey", tTitle)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(0.48, 0, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = tTitle, TextSize = 12,
+                FontFace = FontBold, Text = tTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local Box = Create("TextBox", {
@@ -2772,7 +2772,7 @@ function DynexHub:CreateWindow(cfg)
                 BackgroundColor3 = Window._theme.Input, FontFace = FontRegular,
                 PlaceholderText = tostring(tbCfg.Placeholder or "Type here..."),
                 PlaceholderColor3 = Window._theme.SubText, Text = defText,
-                TextSize = 11, TextColor3 = Window._theme.Text, ClearTextOnFocus = false, Parent = Card
+                TextSize = 13, TextColor3 = Window._theme.Text, ClearTextOnFocus = false, Parent = Card
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
             local function SetText(v)
                 local str = tostring(v or "")
@@ -2806,13 +2806,13 @@ function DynexHub:CreateWindow(cfg)
             Card:SetAttribute("SearchKey", kTitle)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -104, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = kTitle, TextSize = 12,
+                FontFace = FontBold, Text = kTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local KBtn = Create("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
                 Size = UDim2.new(0, 80, 0, 24), BackgroundColor3 = Window._theme.Input, FontFace = FontBold,
-                Text = "[" .. curKey.Name .. "]", TextSize = 11, TextColor3 = Window._theme.Accent,
+                Text = "[" .. curKey.Name .. "]", TextSize = 13, TextColor3 = Window._theme.Accent,
                 AutoButtonColor = false, Parent = Card
             }, {Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
             local entry = {Key = curKey, Trigger = function() if not listening then cb(curKey) end end}
@@ -2846,7 +2846,7 @@ function DynexHub:CreateWindow(cfg)
             Card:SetAttribute("SearchKey", cTitle)
             local TLbl = Create("TextLabel", {
                 Size = UDim2.new(1, -80, 0, 42), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1,
-                FontFace = FontBold, Text = cTitle, TextSize = 12,
+                FontFace = FontBold, Text = cTitle, TextSize = 14,
                 TextColor3 = Window._theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = Card
             })
             local Sw = Create("TextButton", {
