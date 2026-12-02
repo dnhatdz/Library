@@ -718,7 +718,7 @@ function DynexHub:CreateWindow(cfg)
         Name = "HideProfileToggle",
         AnchorPoint = Vector2.new(0, 0.5),
         Size = UDim2.new(0, 72, 0, 26),
-        Position = UDim2.new(0, 178, 0.5, 0),
+        Position = UDim2.new(0, 214, 0.5, 0),
         BackgroundColor3 = Window._theme.Sidebar,
         Text = "",
         AutoButtonColor = false,
@@ -757,6 +757,118 @@ function DynexHub:CreateWindow(cfg)
         ZIndex = 8,
         Parent = HideTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+
+    -- AUTO TRANSLATE TOGGLE (TRANSLATES TO ROBLOX EXPERIENCE LOCALE)
+    Window._autoTranslate = false
+    Window._translateCache = Window._translateCache or {}
+    local LocService = game:GetService("LocalizationService")
+    local HttpSvc = game:GetService("HttpService")
+    local function getTargetLocale()
+        local raw = ""
+        pcall(function() raw = tostring(LocService.RobloxLocaleId or "") end)
+        if raw == "" then
+            pcall(function() raw = tostring(game:GetService("Players").LocalPlayer.LocaleId or "en-us") end)
+        end
+        raw = string.lower(raw)
+        if string.sub(raw, 1, 2) == "zh" then return raw == "zh-tw" and "zh-TW" or "zh-CN" end
+        local short = string.match(raw, "^([a-z]+)") or "en"
+        return short
+    end
+    local targetLang = getTargetLocale()
+    local TranslateBtn = Create("TextButton", {
+        Name = "AutoTranslateToggle",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 74, 0, 26),
+        Position = UDim2.new(0, 294, 0.5, 0),
+        BackgroundColor3 = Window._theme.Sidebar,
+        FontFace = FontBold,
+        Text = "Auto: OFF",
+        TextSize = 11,
+        TextColor3 = Window._theme.SubText,
+        AutoButtonColor = false,
+        ZIndex = 6,
+        Parent = Topbar
+    }, {
+        Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
+        Create("UIStroke", {Name = "TrStroke", Color = Window._theme.Stroke, Thickness = 1, Transparency = 0.3})
+    })
+    local function translateViaWeb(text, tl)
+        Window._translateCache[tl] = Window._translateCache[tl] or {}
+        if Window._translateCache[tl][text] then return Window._translateCache[tl][text] end
+        local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. HttpSvc:UrlEncode(tl) .. "&dt=t&q=" .. HttpSvc:UrlEncode(text)
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" and body ~= "" then
+            local okJ, parsed = pcall(function() return HttpSvc:JSONDecode(body) end)
+            if okJ and type(parsed) == "table" and type(parsed[1]) == "table" then
+                local out = {}
+                for _, seg in ipairs(parsed[1]) do
+                    if type(seg) == "table" and type(seg[1]) == "string" then
+                        table.insert(out, seg[1])
+                    end
+                end
+                local joined = table.concat(out, "")
+                if joined ~= "" then
+                    Window._translateCache[tl][text] = joined
+                    return joined
+                end
+            end
+        end
+        return nil
+    end
+    local function applyAutoTranslate(enable)
+        local root = MainFrame or Topbar.Parent
+        if not root then return end
+        targetLang = getTargetLocale()
+        local translator = nil
+        if enable then
+            pcall(function()
+                translator = LocService:GetTranslatorForPlayerAsync(game:GetService("Players").LocalPlayer)
+            end)
+        end
+        for _, obj in ipairs(root:GetDescendants()) do
+            if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) and obj ~= TranslateBtn then
+                if enable then
+                    if obj:GetAttribute("OrigText") == nil then
+                        obj:SetAttribute("OrigText", obj.Text)
+                    end
+                    local orig = obj:GetAttribute("OrigText")
+                    if type(orig) == "string" and orig ~= "" and #orig > 1 then
+                        local translated = nil
+                        if translator then
+                            local okT, resT = pcall(function() return translator:Translate(game, orig) end)
+                            if okT and type(resT) == "string" and resT ~= "" and resT ~= orig then
+                                translated = resT
+                            end
+                        end
+                        if translated then
+                            obj.Text = translated
+                        else
+                            task.spawn(function()
+                                local webRes = translateViaWeb(orig, targetLang)
+                                if webRes and Window._autoTranslate and obj.Parent then
+                                    obj.Text = webRes
+                                end
+                            end)
+                        end
+                    end
+                else
+                    local orig = obj:GetAttribute("OrigText")
+                    if type(orig) == "string" then
+                        obj.Text = orig
+                    end
+                end
+            end
+        end
+    end
+    TranslateBtn.MouseButton1Click:Connect(function()
+        Window._autoTranslate = not Window._autoTranslate
+        targetLang = getTargetLocale()
+        TranslateBtn.Text = Window._autoTranslate and ("Auto: " .. string.upper(targetLang)) or "Auto: OFF"
+        TranslateBtn.TextColor3 = Window._autoTranslate and Window._theme.Accent or Window._theme.SubText
+        local st = TranslateBtn:FindFirstChild("TrStroke")
+        if st then st.Color = Window._autoTranslate and Window._theme.Accent or Window._theme.Stroke end
+        applyAutoTranslate(Window._autoTranslate)
+    end)
     task.defer(function()
         if TitleLbl and TitleLbl.Parent and HideProfileBtn and HideProfileBtn.Parent then
             local xOff = 66 + math.clamp(TitleLbl.TextBounds.X, 72, 138) + 14
