@@ -718,7 +718,7 @@ function DynexHub:CreateWindow(cfg)
         Name = "HideProfileToggle",
         AnchorPoint = Vector2.new(0, 0.5),
         Size = UDim2.new(0, 72, 0, 26),
-        Position = UDim2.new(0, 214, 0.5, 0),
+        Position = UDim2.new(0, 232, 0.5, 0),
         BackgroundColor3 = Window._theme.Sidebar,
         Text = "",
         AutoButtonColor = false,
@@ -758,7 +758,7 @@ function DynexHub:CreateWindow(cfg)
         Parent = HideTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
 
-    -- AUTO TRANSLATE TOGGLE (TRANSLATES TO ROBLOX EXPERIENCE LOCALE)
+    -- AUTO TRANSLATE SLIDING TOGGLE (GOOGLE TRANSLATE API -> ROBLOX EXPERIENCE LOCALE)
     Window._autoTranslate = false
     Window._translateCache = Window._translateCache or {}
     local LocService = game:GetService("LocalizationService")
@@ -771,28 +771,52 @@ function DynexHub:CreateWindow(cfg)
         end
         raw = string.lower(raw)
         if string.sub(raw, 1, 2) == "zh" then return raw == "zh-tw" and "zh-TW" or "zh-CN" end
-        local short = string.match(raw, "^([a-z]+)") or "en"
-        return short
+        return string.match(raw, "^([a-z]+)") or "en"
     end
-    local targetLang = getTargetLocale()
     local TranslateBtn = Create("TextButton", {
         Name = "AutoTranslateToggle",
         AnchorPoint = Vector2.new(0, 0.5),
-        Size = UDim2.new(0, 74, 0, 26),
-        Position = UDim2.new(0, 294, 0.5, 0),
+        Size = UDim2.new(0, 72, 0, 26),
+        Position = UDim2.new(0, 312, 0.5, 0),
         BackgroundColor3 = Window._theme.Sidebar,
-        FontFace = FontBold,
-        Text = "Auto: OFF",
-        TextSize = 11,
-        TextColor3 = Window._theme.SubText,
+        Text = "",
         AutoButtonColor = false,
         ZIndex = 6,
         Parent = Topbar
-    }, {
-        Create("UICorner", {CornerRadius = UDim.new(1, 0)}),
-        Create("UIStroke", {Name = "TrStroke", Color = Window._theme.Stroke, Thickness = 1, Transparency = 0.3})
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local TrStroke = Create("UIStroke", {
+        Color = Window._theme.Stroke,
+        Thickness = 1,
+        Transparency = 0.3,
+        Parent = TranslateBtn
     })
-    local function translateViaWeb(text, tl)
+    local TrIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 13, 0, 13),
+        Position = UDim2.new(0, 9, 0.5, 0),
+        BackgroundTransparency = 1,
+        ImageColor3 = Window._theme.SubText,
+        ZIndex = 7,
+        Parent = TranslateBtn
+    })
+    ApplyIcon(TrIcon, "globe")
+    local TrTrack = Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Size = UDim2.new(0, 34, 0, 16),
+        Position = UDim2.new(1, -7, 0.5, 0),
+        BackgroundColor3 = Window._theme.Input,
+        ZIndex = 7,
+        Parent = TranslateBtn
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local TrKnob = Create("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.new(0, 12, 0, 12),
+        Position = UDim2.new(0, 2, 0.5, 0),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        ZIndex = 8,
+        Parent = TrTrack
+    }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+    local function translateViaGoogle(text, tl)
         Window._translateCache[tl] = Window._translateCache[tl] or {}
         if Window._translateCache[tl][text] then return Window._translateCache[tl][text] end
         local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. HttpSvc:UrlEncode(tl) .. "&dt=t&q=" .. HttpSvc:UrlEncode(text)
@@ -818,13 +842,7 @@ function DynexHub:CreateWindow(cfg)
     local function applyAutoTranslate(enable)
         local root = MainFrame or Topbar.Parent
         if not root then return end
-        targetLang = getTargetLocale()
-        local translator = nil
-        if enable then
-            pcall(function()
-                translator = LocService:GetTranslatorForPlayerAsync(game:GetService("Players").LocalPlayer)
-            end)
-        end
+        local tl = getTargetLocale()
         for _, obj in ipairs(root:GetDescendants()) do
             if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) and obj ~= TranslateBtn then
                 if enable then
@@ -833,23 +851,12 @@ function DynexHub:CreateWindow(cfg)
                     end
                     local orig = obj:GetAttribute("OrigText")
                     if type(orig) == "string" and orig ~= "" and #orig > 1 then
-                        local translated = nil
-                        if translator then
-                            local okT, resT = pcall(function() return translator:Translate(game, orig) end)
-                            if okT and type(resT) == "string" and resT ~= "" and resT ~= orig then
-                                translated = resT
+                        task.spawn(function()
+                            local res = translateViaGoogle(orig, tl)
+                            if res and Window._autoTranslate and obj.Parent then
+                                obj.Text = res
                             end
-                        end
-                        if translated then
-                            obj.Text = translated
-                        else
-                            task.spawn(function()
-                                local webRes = translateViaWeb(orig, targetLang)
-                                if webRes and Window._autoTranslate and obj.Parent then
-                                    obj.Text = webRes
-                                end
-                            end)
-                        end
+                        end)
                     end
                 else
                     local orig = obj:GetAttribute("OrigText")
@@ -862,12 +869,14 @@ function DynexHub:CreateWindow(cfg)
     end
     TranslateBtn.MouseButton1Click:Connect(function()
         Window._autoTranslate = not Window._autoTranslate
-        targetLang = getTargetLocale()
-        TranslateBtn.Text = Window._autoTranslate and ("Auto: " .. string.upper(targetLang)) or "Auto: OFF"
-        TranslateBtn.TextColor3 = Window._autoTranslate and Window._theme.Accent or Window._theme.SubText
-        local st = TranslateBtn:FindFirstChild("TrStroke")
-        if st then st.Color = Window._autoTranslate and Window._theme.Accent or Window._theme.Stroke end
-        applyAutoTranslate(Window._autoTranslate)
+        local on = Window._autoTranslate
+        Tween(TrKnob, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
+            Position = on and UDim2.new(0, 20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+        })
+        Tween(TrTrack, 0.22, nil, nil, {BackgroundColor3 = on and Window._theme.Accent or Window._theme.Input})
+        Tween(TrIcon, 0.22, nil, nil, {ImageColor3 = on and Window._theme.Accent or Window._theme.SubText})
+        Tween(TrStroke, 0.22, nil, nil, {Color = on and Window._theme.Accent or Window._theme.Stroke})
+        applyAutoTranslate(on)
     end)
     task.defer(function()
         if TitleLbl and TitleLbl.Parent and HideProfileBtn and HideProfileBtn.Parent then
