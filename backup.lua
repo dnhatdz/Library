@@ -932,21 +932,24 @@ function DynexHub:CreateWindow(cfg)
         trWorkerRunning = true
         task.spawn(function()
             local dirtyCount = 0
+            local failCount = 0
             while (#trQueue > 0 or trActive > 0) and Window._autoTranslate do
                 while trActive < TR_MAX_PARALLEL and #trQueue > 0 and Window._autoTranslate do
                     local item = table.remove(trQueue, 1)
                     trActive = trActive + 1
                     task.spawn(function()
-                        local res = translateViaGoogle(item.orig, item.tl)
+                        local okCall, res = pcall(translateViaGoogle, item.orig, item.tl)
                         local targets = trPendingByKey[item.key]
                         trPendingByKey[item.key] = nil
-                        if res and Window._autoTranslate and targets then
+                        if okCall and res and Window._autoTranslate and targets then
                             dirtyCount = dirtyCount + 1
                             for _, targetObj in ipairs(targets) do
                                 if targetObj and targetObj.Parent then
                                     targetObj.Text = res
                                 end
                             end
+                        else
+                            failCount = failCount + 1
                         end
                         trActive = trActive - 1
                     end)
@@ -956,6 +959,8 @@ function DynexHub:CreateWindow(cfg)
             trWorkerRunning = false
             if dirtyCount > 0 then
                 saveTranslateCache()
+            elseif failCount > 0 and Window._autoTranslate and Window.Notify then
+                Window:Notify({Title = "Auto Translate", Content = "Translate API failed (" .. tostring(failCount) .. " items).", Type = "warning", Duration = 4})
             end
         end)
     end
