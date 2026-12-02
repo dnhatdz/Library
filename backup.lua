@@ -515,7 +515,7 @@ function DynexHub:CreateWindow(cfg)
     local WebsiteUrl = tostring(cfg.Website or "https://dynexprotector.vercel.app/")
     local DevName = tostring(cfg.DevName or "DYNEX HUB")
     local DevRole = tostring(cfg.DevRole or "Dynex Hub  •  Best Script Roblox 2026")
-    local BioContent = tostring(cfg.Bio or "DEV: Đức Nhật — Best Script Roblox 2026.\nDynex Hub sinh ra để giúp bạn cày game dễ dàng hơn: tốc độ xử lý siêu mượt, giao diện sắc nét, tối ưu FPS không tụt khung hình. Hỗ trợ chuyên sâu Blox Fruit, Heavyweight Fishing — bật lên là càn quét server!")
+    local BioContent = tostring(cfg.Bio or "DEV: Đức Nhật — Best Script Roblox 2026.\nDynex Hub sinh ra để giúp bạn cày game dễ dàng hơn: tốc độ xử lý siêu mượt, giao diện Liquid Glass sắc nét, tối ưu FPS không tụt khung hình. Hỗ trợ chuyên sâu Blox Fruit, Heavyweight Fishing — bật lên là càn quét server!")
     local SupportedGames = cfg.Games or {"Blox Fruit", "Heavyweight Fishing", "More Soon..."}
     local MobileBubbleEnabled = cfg.MobileBubble ~= false
     local BubbleAlwaysVisible = cfg.BubbleAlwaysVisible
@@ -783,34 +783,46 @@ function DynexHub:CreateWindow(cfg)
             end)
         end
     end
-    local function getTargetLocale()
-        local raw = ""
-        pcall(function()
-            local lp = PlayersSvc.LocalPlayer
-            if lp then
-                local tr = LocService:GetTranslatorForPlayer(lp)
-                if tr and tr.LocaleId and tr.LocaleId ~= "" then
-                    raw = tostring(tr.LocaleId)
-                end
-            end
-        end)
-        if raw == "" then
-            pcall(function() raw = tostring(LocService.RobloxLocaleId or "") end)
-        end
-        if raw == "" then
-            pcall(function() raw = tostring((PlayersSvc.LocalPlayer and PlayersSvc.LocalPlayer.LocaleId) or "") end)
-        end
-        if raw == "" then
-            pcall(function() raw = tostring(LocService.SystemLocaleId or "en-us") end)
-        end
-        raw = string.lower(raw)
+    local function normalizeLocaleCode(raw)
+        raw = string.lower(tostring(raw or ""))
+        if raw == "" then return "" end
         if string.sub(raw, 1, 2) == "zh" then
             if string.find(raw, "tw", 1, true) or string.find(raw, "hant", 1, true) or string.find(raw, "hk", 1, true) then
                 return "zh-TW"
             end
             return "zh-CN"
         end
-        return string.match(raw, "^([a-z]+)") or "en"
+        return string.match(raw, "^([a-z]+)") or ""
+    end
+    local function getTargetLocale()
+        local candidates = {}
+        pcall(function()
+            local lp = PlayersSvc.LocalPlayer
+            if lp then
+                local tr = LocService:GetTranslatorForPlayer(lp)
+                if tr and tr.LocaleId and tr.LocaleId ~= "" then
+                    table.insert(candidates, tr.LocaleId)
+                end
+            end
+        end)
+        pcall(function() table.insert(candidates, LocService.RobloxLocaleId) end)
+        pcall(function()
+            if PlayersSvc.LocalPlayer then
+                table.insert(candidates, PlayersSvc.LocalPlayer.LocaleId)
+            end
+        end)
+        pcall(function() table.insert(candidates, LocService.SystemLocaleId) end)
+        local fallback = "en"
+        for _, raw in ipairs(candidates) do
+            local code = normalizeLocaleCode(raw)
+            if code ~= "" then
+                if code ~= "en" then
+                    return code
+                end
+                fallback = code
+            end
+        end
+        return fallback
     end
     local TranslateBtn = Create("TextButton", {
         Name = "AutoTranslateToggle",
@@ -856,18 +868,18 @@ function DynexHub:CreateWindow(cfg)
         Parent = TrTrack
     }, {Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
     local function requestTranslateUrl(url)
-        local req = http_request or request or (syn and syn.request) or fluxus_request
+        local req = (syn and syn.request) or (http and http.request) or http_request or request or fluxus_request
         if type(req) == "function" then
             local okR, res = pcall(req, {Url = url, Method = "GET"})
-            if not okR or type(res) ~= "table" then return nil, true end
-            local status = tonumber(res.StatusCode or res.Status or 0) or 0
-            if status == 429 or status >= 500 or (status ~= 0 and status ~= 200) then
-                return nil, true
+            if okR and type(res) == "table" then
+                local status = tonumber(res.StatusCode or res.Status or 0) or 0
+                if status == 429 or status >= 500 then
+                    return nil, true
+                end
+                if (status == 0 or status == 200) and type(res.Body) == "string" and res.Body ~= "" then
+                    return res.Body, false
+                end
             end
-            if type(res.Body) == "string" and res.Body ~= "" then
-                return res.Body, false
-            end
-            return nil, true
         end
         local ok, body = pcall(function() return game:HttpGet(url) end)
         if ok and type(body) == "string" and body ~= "" then
@@ -911,10 +923,10 @@ function DynexHub:CreateWindow(cfg)
         return true
     end
     local trQueue = {}
-    local trQueuedSet = {}
+    local trPendingByKey = {}
     local trWorkerRunning = false
     local trActive = 0
-    local TR_MAX_PARALLEL = 5
+    local TR_MAX_PARALLEL = 3
     local function ensureTranslateWorker()
         if trWorkerRunning then return end
         trWorkerRunning = true
@@ -923,13 +935,18 @@ function DynexHub:CreateWindow(cfg)
             while (#trQueue > 0 or trActive > 0) and Window._autoTranslate do
                 while trActive < TR_MAX_PARALLEL and #trQueue > 0 and Window._autoTranslate do
                     local item = table.remove(trQueue, 1)
-                    trQueuedSet[item.obj] = nil
                     trActive = trActive + 1
                     task.spawn(function()
                         local res = translateViaGoogle(item.orig, item.tl)
-                        if res and Window._autoTranslate and item.obj.Parent then
-                            item.obj.Text = res
+                        local targets = trPendingByKey[item.key]
+                        trPendingByKey[item.key] = nil
+                        if res and Window._autoTranslate and targets then
                             dirtyCount = dirtyCount + 1
+                            for _, targetObj in ipairs(targets) do
+                                if targetObj and targetObj.Parent then
+                                    targetObj.Text = res
+                                end
+                            end
                         end
                         trActive = trActive - 1
                     end)
@@ -945,7 +962,8 @@ function DynexHub:CreateWindow(cfg)
     local function translateOneObj(obj, enable, tl)
         if not shouldTranslateObj(obj) then return end
         if enable then
-            if obj:GetAttribute("OrigText") == nil then
+            local attrOrig = obj:GetAttribute("OrigText")
+            if attrOrig == nil or (attrOrig == "" and obj.Text ~= "") then
                 obj:SetAttribute("OrigText", obj.Text)
             end
             local orig = obj:GetAttribute("OrigText")
@@ -954,10 +972,15 @@ function DynexHub:CreateWindow(cfg)
                 local cached = Window._translateCache[tl][orig]
                 if cached then
                     obj.Text = cached
-                elseif not trQueuedSet[obj] then
-                    trQueuedSet[obj] = true
-                    table.insert(trQueue, {obj = obj, orig = orig, tl = tl})
-                    ensureTranslateWorker()
+                else
+                    local key = tl .. "\0" .. orig
+                    if not trPendingByKey[key] then
+                        trPendingByKey[key] = { obj }
+                        table.insert(trQueue, { key = key, orig = orig, tl = tl })
+                        ensureTranslateWorker()
+                    else
+                        table.insert(trPendingByKey[key], obj)
+                    end
                 end
             end
         else
@@ -969,15 +992,16 @@ function DynexHub:CreateWindow(cfg)
     end
     local function applyAutoTranslate(enable)
         local root = ScreenGui or MainFrame or Topbar.Parent
-        if not root then return end
+        if not root then return nil end
         if not enable then
             table.clear(trQueue)
-            table.clear(trQueuedSet)
+            table.clear(trPendingByKey)
         end
         local tl = getTargetLocale()
         for _, obj in ipairs(root:GetDescendants()) do
             translateOneObj(obj, enable, tl)
         end
+        return tl
     end
     do
         local root = ScreenGui or MainFrame or Topbar.Parent
@@ -1002,7 +1026,18 @@ function DynexHub:CreateWindow(cfg)
         Tween(TrTrack, 0.22, nil, nil, {BackgroundColor3 = on and Window._theme.Accent or Window._theme.Input})
         Tween(TrIcon, 0.22, nil, nil, {ImageColor3 = on and Window._theme.Accent or Window._theme.SubText})
         Tween(TrStroke, 0.22, nil, nil, {Color = on and Window._theme.Accent or Window._theme.Stroke})
-        applyAutoTranslate(on)
+        local tl = applyAutoTranslate(on)
+        if Window.Notify then
+            if on then
+                if tl == "en" then
+                    Window:Notify({Title = "Auto Translate", Content = "Detected locale is English (en). Change Roblox language to translate.", Type = "warning", Duration = 4})
+                else
+                    Window:Notify({Title = "Auto Translate", Content = "Translating UI to: " .. tostring(tl), Type = "info", Duration = 3})
+                end
+            else
+                Window:Notify({Title = "Auto Translate", Content = "Restored original English UI.", Type = "info", Duration = 2.5})
+            end
+        end
     end)
     task.defer(function()
         if TitleLbl and TitleLbl.Parent and HideProfileBtn and HideProfileBtn.Parent then
